@@ -48,6 +48,10 @@ const User = sequelize.define("User", {
   presbyteryId: { type: DataTypes.INTEGER, allowNull: true },
   parishId: { type: DataTypes.INTEGER, allowNull: true },
   churchId: { type: DataTypes.INTEGER, allowNull: true },
+  // Free-text church structure for participants registering from another presbytery.
+  otherPresbyteryName: { type: DataTypes.STRING(120), allowNull: true },
+  otherParishName: { type: DataTypes.STRING(120), allowNull: true },
+  otherChurchName: { type: DataTypes.STRING(120), allowNull: true },
   dateOfBirth: { type: DataTypes.DATEONLY, allowNull: true },
   gender: { type: DataTypes.ENUM("MALE", "FEMALE"), allowNull: true },
   idNumber: { type: DataTypes.STRING(20), allowNull: true },

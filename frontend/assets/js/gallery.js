@@ -624,8 +624,7 @@ async function loadPublicMediaSettings() {
   } catch (err) { showError(err.message || "Could not load livestream settings."); }
 }
 function wirePublicMediaSettings() {
-  $("livestreamSettingsForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  $("saveLivestreamSettings")?.addEventListener("click", async () => {
     const form = $("livestreamSettingsForm");
     const button = form?.querySelector('button[type="submit"]');
     const status = $("livestreamSaveStatus");

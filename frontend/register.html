@@ -82,9 +82,17 @@
 <div class="form-step" id="step2" style="display:none;">
 <h2>Step 2: Church Information</h2>
 <div class="form-grid">
-<div class="form-group"><label>Presbytery</label><select id="presbytery" required><option value="">Loading presbyteries...</option></select></div>
-<div class="form-group"><label>Parish</label><select id="parish" required><option value="">Select Presbytery First</option></select></div>
-<div class="form-group"><label>Church</label><select id="church" required><option>Select Parish First</option></select></div>
+<div class="form-group"><label for="presbytery">Presbytery</label><select id="presbytery" required><option value="">Loading presbyteries...</option></select></div>
+<div id="registeredChurchStructure">
+<div class="form-group"><label for="parish">Parish</label><select id="parish" required><option value="">Select Presbytery First</option></select></div>
+<div class="form-group"><label for="church">Church</label><select id="church" required><option value="">Select Parish First</option></select></div>
+</div>
+<div id="otherChurchStructure" class="form-grid full-width" style="display:none;">
+<div class="form-group"><label for="otherPresbyteryName">Other Presbytery Name</label><input type="text" id="otherPresbyteryName" maxlength="120" placeholder="Enter your presbytery name"></div>
+<div class="form-group"><label for="otherParishName">Parish Name</label><input type="text" id="otherParishName" maxlength="120" placeholder="Enter your parish name"></div>
+<div class="form-group"><label for="otherChurchName">Church Name</label><input type="text" id="otherChurchName" maxlength="120" placeholder="Enter your church name"></div>
+<p style="grid-column:1/-1;color:#667085;font-size:13px;">Your church details will be saved with your registration for the admissions team to review.</p>
+</div>
 <div class="form-group"><label>Emergency Contact Name</label><input type="text" id="emergencyName" required></div>
 <div class="form-group"><label>Emergency Contact Phone</label><input type="tel" id="emergencyPhone" required></div>
 </div>

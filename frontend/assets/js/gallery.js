@@ -611,7 +611,9 @@ async function loadPublicMediaSettings() {
     livestreamSettings = settings.livestreamSettingsForm || {};
     publicMediaLinks = Array.isArray(settings.mediaLinksForm?.links) ? settings.mediaLinksForm.links : [];
     $("liveTitle").value = livestreamSettings.title || "";
-    $("liveUrl").value = livestreamSettings.url || "";
+    $("liveYoutubeUrl").value = livestreamSettings.youtubeUrl || (livestreamSettings.url && /youtu/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
+    $("liveFacebookUrl").value = livestreamSettings.facebookUrl || (livestreamSettings.url && /facebook/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
+    $("liveTiktokUrl").value = livestreamSettings.tiktokUrl || (livestreamSettings.url && /tiktok/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
     $("liveStartTime").value = livestreamSettings.startTime || "";
     $("liveStatus").value = livestreamSettings.status || "scheduled";
     $("liveNotice").value = livestreamSettings.notice || "";
@@ -625,7 +627,9 @@ function wirePublicMediaSettings() {
     const next = {
       enabled: $("liveEnabled").checked,
       title: $("liveTitle").value.trim(),
-      url: $("liveUrl").value.trim(),
+      youtubeUrl: $("liveYoutubeUrl").value.trim(),
+      facebookUrl: $("liveFacebookUrl").value.trim(),
+      tiktokUrl: $("liveTiktokUrl").value.trim(),
       startTime: $("liveStartTime").value.trim(),
       status: $("liveStatus").value,
       notice: $("liveNotice").value.trim(),

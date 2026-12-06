@@ -96,8 +96,10 @@ async function startAdminChallenge(user, req, res, via) {
 async function findAccounts(identifier) {
   const id = String(identifier || "").trim();
   if (!id) return [];
-  if (id.includes("@")) {
-    return User.findAll({ where: { email: id.toLowerCase() }, order: [["createdAt", "ASC"]], limit: 25 });
+  if (id.includes("@")) return User.findAll({ where: { email: id.toLowerCase() }, order: [["createdAt", "ASC"]], limit: 25 });
+  if (/^[a-z0-9_]{3,24}$/i.test(id)) {
+    const byUsername = await User.findOne({ where: { username: id.toLowerCase() } });
+    if (byUsername) return [byUsername];
   }
   const user = await User.findOne({ where: { phone: normalizePhone(id) } });
   return user ? [user] : [];
@@ -107,6 +109,7 @@ const PHONE_TAKEN = "This phone number is already registered to another particip
 
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
+  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
   email: z.string().email(),
   password: z.string().min(8),
   phone: z.string().min(9),
@@ -141,10 +144,12 @@ router.post(
     if (general.registrationClose && today > general.registrationClose) throw new ApiError(403, `Registration closed on ${general.registrationClose}.`);
     if (general.maximumParticipants && Number(general.maximumParticipants) > 0 && await Registration.count() >= Number(general.maximumParticipants)) throw new ApiError(409, "Registration is full.");
     if (await User.findOne({ where: { phone: normalizePhone(body.phone) } })) throw new ApiError(409, PHONE_TAKEN);
+    const username = body.username.toLowerCase();
+    if (await User.findOne({ where: { username } })) throw new ApiError(409, "That username is already taken. Please choose another.");
     const passwordHash = await bcrypt.hash(body.password, 12);
     const createdAccount = await sequelize.transaction(async (t) => {
       const created = await User.create({
-        fullName: body.fullName, email: body.email.toLowerCase(), phone: normalizePhone(body.phone),
+        fullName: body.fullName, username, email: body.email.toLowerCase(), phone: normalizePhone(body.phone),
         passwordHash, presbyteryId: body.presbyteryId, parishId: body.parishId,
         churchId: body.churchId, dateOfBirth: body.dateOfBirth || null, gender: body.gender,
         emergencyContactName: body.emergencyContactName,
@@ -176,7 +181,7 @@ const loginSchema = z.object({
   identifier: z.string().trim().min(3).optional(),
   email: z.string().trim().min(3).optional(), // older clients send the email (or phone) here
   password: z.string().min(1),
-}).refine((b) => b.identifier || b.email, { message: "Enter your email or phone number." });
+}).refine((b) => b.identifier || b.email, { message: "Enter your username, email or phone number." });
 
 router.post(
   "/login",
@@ -194,7 +199,7 @@ router.post(
     if (!matches.length) {
       await logAction(accounts[0]?.id || null, "LOGIN_FAILED", "auth", accounts[0]?.id || null,
         { identifier, reason: accounts.length ? "bad_password" : "no_such_account", ip: req.ip, userAgent: req.get("user-agent") });
-      throw new ApiError(401, "Invalid email/phone or password.");
+      throw new ApiError(401, "Invalid username, email/phone or password.");
     }
     if (matches.length > 1) {
       throw new ApiError(409, "More than one account uses this email and password. Sign in with the phone number of the account you want instead.");

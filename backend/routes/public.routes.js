@@ -29,7 +29,7 @@ const PUBLIC_FIELDS = {
   ],
   leadershipForm: ["chairman", "patron", "moderator", "secretary", "treasurer", "ictAdmin"],
   socialMediaForm: ["facebook", "instagram", "youtube", "tiktok", "twitter", "whatsappChannel"],
-  livestreamSettingsForm: ["enabled", "url", "title", "notice", "startTime", "status"],
+  livestreamSettingsForm: ["enabled", "url", "youtubeUrl", "facebookUrl", "tiktokUrl", "title", "notice", "startTime", "status"],
   mediaLinksForm: ["links"],
 };
 

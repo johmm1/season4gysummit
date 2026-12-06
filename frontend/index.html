@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GY Summit 2026 | PCEA Githunguri Presbytery Youth Summit</title>
-<meta name="description" content="Official website for GY Summit 2026, the PCEA Githunguri Presbytery Youth Summit (Y-Summit Season 4). 15–19 December 2026 at Kambui Girls' Senior School, Kiambu, Kenya. Register online.">
+<meta name="description" content="Official website for GY Summit 2026, the PCEA Githunguri Presbytery Youth Summit. 15–19 December 2026 at Kambui Girls' Senior School, Kiambu, Kenya.">
 <meta name="theme-color" content="#a94b13">
 <link rel="canonical" href="https://www.githunguripresbytaryyouthsummit.co.ke/">
 <meta property="og:title" content="GY Summit 2026 | PCEA Githunguri Presbytery Youth Summit">
@@ -14,224 +14,279 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1c1210;--ink2:#2b1b15;--fire:#a94b13;--amber:#f2a33a;--sand:#f7f4f0;--paper:#fff;--mute:#6f625b;--line:#e8e0d9;
---d:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--b:'Figtree','Segoe UI',system-ui,sans-serif}
+:root{--ink:#25130d;--ink2:#35180d;--fire:#ef6a00;--amber:#ffad19;--sand:#fff6ed;--paper:#fff;--mute:#75675f;--line:#f0dfd1;--display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{font-family:var(--b);color:var(--ink);background:var(--paper);line-height:1.65;font-size:17px;-webkit-font-smoothing:antialiased}
-img{max-width:100%;display:block}
-a{color:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:86px}
+body{font-family:var(--body);color:var(--ink);background:#fff;line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}a{color:inherit}button,a{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
-h1,h2,h3{font-family:var(--d);line-height:1.08;letter-spacing:-.02em}
-h2{font-size:clamp(2rem,4.6vw,3.1rem);font-weight:800}
-.btn{display:inline-block;padding:14px 26px;border-radius:999px;font-weight:600;text-decoration:none;font-size:1rem;transition:transform .15s,background .15s}
-.btn:hover{transform:translateY(-2px)}
-.btn.pri{background:var(--amber);color:var(--ink)}
-.btn.pri:hover{background:#ffb64f}
-.btn.ghost{border:1.5px solid rgba(255,255,255,.4);color:#fff}
-.btn.ghost:hover{background:rgba(255,255,255,.1)}
-header{position:fixed;inset:0 0 auto;z-index:20;background:rgba(28,18,16,.82);backdrop-filter:blur(12px)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:68px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;font-family:var(--d);font-weight:700;font-size:1.05rem}
-.brand img{height:38px;width:auto}
-nav ul{display:flex;gap:26px;list-style:none;padding:0;align-items:center}
-nav a{color:#e9dfd8;text-decoration:none;font-size:.95rem;font-weight:500}
+.wrap{width:min(1240px,100% - 44px);margin-inline:auto}
+h1,h2,h3{font-family:var(--display);line-height:1.08;letter-spacing:-.025em}
+h2{font-size:clamp(2rem,4vw,3.2rem);font-weight:800}
+.section-heading{text-align:center;margin-bottom:34px}
+.section-heading p{color:var(--mute);margin:12px auto 0;max-width:650px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--fire);font-size:.78rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.eyebrow:before{content:"✦";color:var(--amber);font-size:1.1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 25px;border-radius:999px;text-decoration:none;font-weight:800;font-size:.95rem;transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px #5d280022}
+.btn-primary{background:linear-gradient(120deg,#ffad19,#f26900);color:#241309}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-outline{border:1.5px solid #9b7661;color:var(--ink);background:#ffffffc9}
+header{position:sticky;top:0;z-index:30;background:#2b160ef2;backdrop-filter:blur(14px);box-shadow:0 8px 25px #1d100e20}
+.nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;min-width:0}
+.brand img{width:46px;height:48px;object-fit:contain}
+.brand .divider{height:38px;width:1px;background:#ffffff55}
+.brand strong{font:800 1.18rem/1 var(--display);white-space:nowrap}
+.brand small{display:block;color:#ffb43c;font-size:.75rem;font-weight:800;margin-top:5px}
+nav ul{display:flex;align-items:center;gap:clamp(12px,2vw,27px);list-style:none;padding:0}
+nav a{color:#f7e9df;text-decoration:none;font-size:.88rem;font-weight:700;white-space:nowrap}
 nav a:hover{color:var(--amber)}
-nav .btn{padding:9px 20px;color:var(--ink)!important;font-size:.92rem}
-.hero{position:relative;background:radial-gradient(1200px 600px at 85% 10%,#7a3410 0%,transparent 60%),var(--ink);color:#fff;padding:150px 0 90px;overflow:hidden}
-.hero::after{content:"P²";position:absolute;right:-2%;bottom:-18%;font-family:var(--d);font-weight:800;font-size:clamp(18rem,42vw,40rem);line-height:1;color:rgba(242,163,58,.09);pointer-events:none}
-.hero .in{position:relative;z-index:1;max-width:760px}
-.hero small{font-size:1rem;color:var(--amber);font-weight:600}
-.hero h1{font-size:clamp(3rem,9vw,6.4rem);font-weight:800;margin:14px 0 18px}
-.hero .meta{font-size:1.2rem;color:#f0e6df;margin-bottom:6px}
-.hero .theme{font-family:var(--d);font-size:1.5rem;font-weight:700;color:var(--amber);margin:22px 0 4px}
-.verse{max-width:560px;color:#d9ccc3;font-size:1rem;border-left:3px solid var(--fire);padding-left:16px;margin:10px 0 34px}
-.verse b{display:block;color:#fff;font-weight:600;margin-bottom:2px;font-size:.92rem}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-.count{display:flex;gap:12px;margin-top:54px;flex-wrap:wrap}
-.count div{min-width:84px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-align:center}
-.count b{display:block;font-family:var(--d);font-size:2.2rem;line-height:1;font-weight:800}
-.count span{font-size:.8rem;color:#cdbfb5}
-.facts{background:var(--fire);color:#fff}
-.facts .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-top:34px;padding-bottom:34px;text-align:center}
-.facts b{display:block;font-family:var(--d);font-size:2.6rem;font-weight:800;line-height:1}
-.facts span{font-size:.95rem;opacity:.92}
-section{padding:96px 0}
-.sand{background:var(--sand)}
-.lead{color:var(--mute);max-width:560px;margin-top:12px}
-.about{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.about img{border-radius:22px;aspect-ratio:4/3;object-fit:cover;width:100%;box-shadow:18px 18px 0 var(--amber)}
-.about p{margin-top:18px;color:#4a3d36}
-dl{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
-dt{font-weight:600}
-dd{color:var(--mute)}
-.poster{display:block;width:100%;max-width:640px;margin:40px auto 0;border-radius:22px;box-shadow:14px 14px 0 var(--amber)}
-.dep{display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}
-.dep span{padding:10px 20px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:500}
-.spons{display:flex;flex-wrap:wrap;gap:34px;align-items:center;margin-top:34px}
-.spons img{height:64px;width:auto;filter:grayscale(1);opacity:.75;transition:.2s}
-.spons img:hover{filter:none;opacity:1}
-.reg{background:var(--ink);color:#fff;text-align:center;padding:100px 0}
-.reg p{color:#d9ccc3;margin:16px auto 0;max-width:520px}
-.reg .fee{font-family:var(--d);font-size:3.4rem;font-weight:800;color:var(--amber);margin:26px 0 4px}
-.reg .fee small{font-size:1.1rem;color:#d9ccc3;font-weight:500}
-.reg .btn{margin-top:26px}
-.faq{max-width:760px;margin-top:36px}
+nav .btn{padding:11px 20px;color:var(--ink)}
+.menu-toggle{display:none;border:1px solid #ffffff55;background:transparent;color:#fff;border-radius:10px;padding:8px 11px;font-size:1.2rem}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:590px;display:flex;align-items:center;color:#fff;background:#3a1b0e}
+.hero-photo{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fff4e9 0%,#fff1e2ed 33%,#2b160e44 64%,#24100a55 100%)}
+.hero:after{content:"";position:absolute;z-index:-1;right:-180px;top:-220px;width:620px;height:850px;border:42px solid #ff8500b8;border-radius:50%;transform:rotate(24deg);pointer-events:none}
+.hero-inner{width:100%;padding:62px 0 54px}
+.hero-copy{max-width:600px;color:var(--ink)}
+.hero-copy .eyebrow{color:#9d430d}
+.hero h1{font-size:clamp(3.1rem,7.2vw,6.6rem);font-weight:800;line-height:.92;margin:15px 0 4px;letter-spacing:-.055em}
+.season-line{display:flex;align-items:center;gap:12px;font:800 clamp(1.35rem,3vw,2.25rem)/1 var(--display);margin:10px 0 18px}
+.season-line span:first-child{background:var(--ink);color:#fff;padding:7px 16px;border-radius:999px}
+.season-line span:last-child{color:#f47700}
+.theme-ribbon{display:inline-block;background:linear-gradient(100deg,#f36a00,#ffad19);color:#fff;padding:9px 22px;border-radius:4px 18px 4px 18px;font:800 clamp(1.15rem,2.5vw,1.7rem)/1.2 var(--display);transform:skew(-3deg);box-shadow:0 8px 18px #f16b0030}
+.verse{max-width:440px;color:#453127;font-style:italic;font-size:.95rem;font-weight:600;margin:20px 0 20px;padding-left:15px;border-left:3px solid var(--fire)}
+.verse b{display:block;font-style:normal;color:var(--ink);margin-top:5px}
+.event-meta{display:flex;flex-wrap:wrap;gap:20px;margin:22px 0 24px;font-weight:800;line-height:1.25}
+.event-meta span{display:flex;align-items:center;gap:10px}
+.event-meta i{font-style:normal;color:var(--fire);font-size:1.7rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.facts{position:relative;z-index:3;margin-top:-29px}
+.facts-grid{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #f3e8df;border-radius:22px;box-shadow:0 13px 36px #3b1e0f18;padding:18px 12px}
+.fact{display:flex;align-items:center;justify-content:center;gap:14px;padding:5px 14px;border-right:1px solid #e8cdb8}
+.fact:last-child{border:0}
+.fact-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff4e6;color:#f47b00;font-size:1.7rem}
+.fact strong{display:block;font:800 1.7rem/1 var(--display)}
+.fact small{color:var(--mute);font-size:.78rem}
+section{padding:82px 0}
+.about-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:55px;align-items:center}
+.about-copy h2{font-size:clamp(2rem,3.5vw,2.8rem)}
+.about-copy p{color:#59483e;margin-top:16px}
+.mission-note{display:flex;gap:13px;align-items:center;background:#fff0df;border-left:3px solid var(--fire);padding:14px 17px;border-radius:7px 13px 13px 7px;margin:20px 0;font-style:italic;font-weight:700}
+.mission-note span{font-size:1.8rem;color:var(--fire)}
+.about-photo-wrap{position:relative}
+.about-photo{width:100%;height:330px;object-fit:cover;border-radius:24px 24px 24px 65px;box-shadow:-12px 12px 0 var(--amber)}
+.photo-placeholder{background:linear-gradient(135deg,#f9d7b7,#ef8c3a 52%,#55230e);display:grid;place-items:center;color:#fff;text-align:center;padding:20px}
+.photo-placeholder strong{font:800 1.2rem var(--display)}
+.photo-placeholder span{font-size:.85rem}
+.facilitators{background:linear-gradient(180deg,#fff8f1,#fff 95%)}
+.facilitator-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px}
+.facilitator-card{min-width:0;overflow:hidden;border-radius:17px;background:#fff;box-shadow:0 8px 25px #59290f12;border:1px solid #f2e6dc;transition:transform .2s,box-shadow .2s}
+.facilitator-card:hover{transform:translateY(-4px);box-shadow:0 15px 32px #59290f20}
+.facilitator-photo{height:168px;width:100%;object-fit:cover;object-position:top center;background:linear-gradient(145deg,#ffe5cd,#f9b36d)}
+.facilitator-placeholder{height:168px;display:grid;place-items:center;background:linear-gradient(145deg,#ffecd9,#f8c28d);color:#a74a12;font-size:2.6rem}
+.facilitator-name{display:block;text-align:center;min-height:51px;padding:10px 7px;background:linear-gradient(110deg,#ff8b00,#f16a00);color:#fff;font-weight:800;font-size:.78rem;line-height:1.2}
+.facilitator-role{display:block;font-size:.65rem;font-weight:600;opacity:.9;margin-top:3px}
+.facilitator-more{text-align:center;margin-top:28px}
+.activities{background:#fff}
+.activity-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.activity-card{display:flex;align-items:center;gap:14px;padding:20px 17px;border:1px solid #f0e5dc;border-radius:17px;background:#fff;box-shadow:0 7px 24px #381c0e0c}
+.activity-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;background:#fff1df;color:#f07800;border-radius:50%;font-size:1.7rem}
+.activity-card strong{display:block;font-weight:800}
+.activity-card small{color:var(--mute)}
+.register-band{position:relative;overflow:hidden;background:linear-gradient(100deg,#381609ed,#7b3008e8),url('assets/images/registration-bg.jpg') center/cover;color:#fff;padding:48px 0}
+.register-inner{display:grid;grid-template-columns:1.2fr auto auto;align-items:center;gap:32px}
+.register-inner h2{font-size:clamp(1.8rem,3vw,2.5rem)}
+.register-inner p{color:#f5dfd0;margin-top:7px;max-width:500px}
+.fee{font:800 clamp(2rem,4vw,3.2rem)/1 var(--display);color:#2c1609;background:linear-gradient(120deg,#ffb31d,#ff8a00);padding:17px 24px;border-radius:999px;text-align:center;white-space:nowrap}
+.fee small{display:block;font:700 .85rem var(--body)}
+.faq{max-width:780px;margin:30px auto 0}
 details{border-bottom:1px solid var(--line);padding:18px 0}
-summary{cursor:pointer;font-weight:600;font-size:1.08rem;list-style:none;display:flex;justify-content:space-between;gap:16px}
-summary::after{content:"+";font-size:1.5rem;line-height:1;color:var(--fire)}
-details[open] summary::after{content:"–"}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:18px;font-weight:800}
+summary:after{content:"+";color:var(--fire);font-size:1.4rem}
+details[open] summary:after{content:"−"}
 summary::-webkit-details-marker{display:none}
 details p{margin-top:10px;color:var(--mute)}
-footer{background:var(--ink2);color:#d9ccc3;padding:60px 0 28px;font-size:.95rem}
-footer .g{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:34px}
-footer h3{color:#fff;font-size:1.05rem;margin-bottom:10px}
-footer a{text-decoration:none}
+footer{background:#24130d;color:#e9d8cb;padding:48px 0 22px}
+.footer-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:30px}
+.footer-brand{display:flex;gap:12px;align-items:center}
+.footer-brand img{width:48px;height:50px;object-fit:contain}
+footer h3{color:#fff;font-size:1rem;margin-bottom:13px}
+footer a{color:#e9d8cb;text-decoration:none}
 footer a:hover{color:var(--amber)}
-footer li{list-style:none;margin:5px 0}
-footer ul{padding:0}
-.copy{margin-top:40px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);font-size:.85rem;opacity:.75}
-@media(max-width:820px){
- nav ul li:not(:last-child){display:none}
- .about,footer .g{grid-template-columns:1fr}
- .facts .wrap{grid-template-columns:repeat(2,1fr);gap:26px}
- section{padding:70px 0}
- .hero{padding-top:120px}
- .about img{box-shadow:10px 10px 0 var(--amber)}
+footer ul{list-style:none;padding:0}
+footer li{margin:7px 0;font-size:.9rem}
+.footer-social{display:flex;gap:10px;flex-wrap:wrap}
+.footer-social a{width:34px;height:34px;border-radius:50%;background:#ffffff18;display:grid;place-items:center}
+.copyright{border-top:1px solid #ffffff25;margin-top:35px;padding-top:18px;text-align:center;font-size:.8rem;color:#bca99b}
+@media(max-width:1050px){.facilitator-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.nav{gap:12px}nav ul{gap:13px}.brand strong{font-size:1rem}}
+@media(max-width:760px){
+ .wrap{width:min(100% - 30px,600px)}
+ .nav{min-height:68px}.brand img{width:38px;height:40px}.brand strong{font-size:.94rem}.brand small{font-size:.68rem}
+ .menu-toggle{display:block}
+ nav{display:none;position:absolute;top:68px;left:0;right:0;background:#2b160e;padding:12px 18px 20px}
+ nav.open{display:block}
+ nav ul{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 14px}
+ nav li a:not(.btn){display:block;padding:10px 5px}
+ nav li:last-child{grid-column:1/-1}
+ nav .btn{width:100%}
+ .hero{min-height:700px;align-items:flex-start}
+ .hero-photo{object-position:62% center}
+ .hero:before{background:linear-gradient(90deg,#fff3e7f5 0%,#fff1e2e8 58%,#32170e44 100%),linear-gradient(0deg,#fff1e2 0%,transparent 45%)}
+ .hero:after{right:-330px;top:80px;width:540px;height:620px;border-width:26px}
+ .hero-inner{padding:54px 0 85px}
+ .hero-copy{max-width:490px}
+ .hero h1{font-size:clamp(3.1rem,13vw,5rem)}
+ .event-meta{gap:13px;font-size:.88rem}
+ .facts{margin-top:-35px}
+ .facts-grid{grid-template-columns:repeat(2,1fr);gap:12px 0;padding:14px 8px}
+ .fact{justify-content:flex-start;padding:7px 12px}
+ .fact:nth-child(2){border-right:0}
+ .fact:nth-child(3),.fact:nth-child(4){border-top:1px solid #e8cdb8;padding-top:15px}
+ .fact-icon{width:42px;height:42px;font-size:1.35rem}
+ .fact strong{font-size:1.45rem}
+ section{padding:62px 0}
+ .about-grid{grid-template-columns:1fr;gap:30px}
+ .about-photo{height:270px}
+ .facilitator-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .facilitator-photo,.facilitator-placeholder{height:145px}
+ .facilitator-name{font-size:.68rem;min-height:54px}
+ .activity-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+ .activity-card{padding:14px 11px;gap:9px}
+ .activity-icon{width:42px;height:42px;flex-basis:42px;font-size:1.35rem}
+ .activity-card strong{font-size:.86rem}
+ .activity-card small{font-size:.73rem}
+ .register-inner{grid-template-columns:1fr;gap:17px;text-align:center}
+ .register-inner p{margin-inline:auto}
+ .fee{justify-self:center}
+ .footer-grid{grid-template-columns:repeat(2,1fr);gap:26px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media(max-width:390px){.facilitator-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-actions .btn{padding:12px 17px;font-size:.86rem}.season-line{gap:7px}.season-line span:first-child{padding:7px 11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <header>
  <div class="wrap nav">
-  <a class="brand" href="#"><img src="assets/images/logo.png" alt="GY Summit logo"><span>Y-Summit 2026</span></a>
-  <nav aria-label="Main"><ul>
-   <li><a href="#about">About</a></li>
-   <li><a href="#facilitators">Facilitators</a></li>
-   <li><a href="#contact">Contact</a></li>
-   <li><a href="live.html">Live</a></li>
-   <li><a href="login.html">Login</a></li>
-   <li><a class="btn pri" href="register.html">Register</a></li>
-  </ul></nav>
+  <a class="brand" href="#" aria-label="Y-Summit home">
+   <img src="assets/images/pcea-church-crest.jpg" alt="PCEA Githunguri crest">
+   <strong>PCEA Githunguri<small>Presbytery Youth</small></strong>
+   <span class="divider"></span>
+   <img src="assets/images/pcea-youth-fellowship-crest.jpg" alt="PCEA Youth Fellowship crest">
+   <strong>Y-Summit<small>Season 4 · 2026</small></strong>
+  </a>
+  <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">☰</button>
+  <nav id="main-nav" aria-label="Main navigation">
+   <ul>
+    <li><a href="#">Home</a></li><li><a href="#about">About</a></li><li><a href="#facilitators">Facilitators</a></li>
+    <li><a href="#activities">Departments</a></li><li><a href="#gallery">Gallery</a></li><li><a href="live.html">Live</a></li>
+    <li><a href="#contact">Contact</a></li><li><a href="login.html">Login</a></li><li><a class="btn btn-primary" href="register.html">Register →</a></li>
+   </ul>
+  </nav>
  </div>
 </header>
 <main>
-<div class="hero">
- <div class="wrap"><div class="in">
-  <small>PCEA Githunguri Presbytery</small>
-  <h1>Y-Summit Season 4</h1>
-  <p class="meta">15–19 December 2026 &nbsp;|&nbsp; Kambui Girls' Senior School, Kiambu</p>
-  <p class="theme">P² = Pursuit of Purpose</p>
-  <p class="verse"><b>Genesis 39:21</b>"But the LORD was with him; he showed him kindness and granted him favor in the eyes of the prison warden."</p>
-  <div class="cta">
-   <a class="btn pri" href="register.html">Register now</a>
-   <a class="btn ghost" href="live.html">Watch live</a>
+<section class="hero" aria-labelledby="hero-title">
+ <img class="hero-photo" src="assets/images/hero-summit.jpg" alt="" fetchpriority="high">
+ <div class="wrap hero-inner"><div class="hero-copy">
+  <span class="eyebrow">PCEA Githunguri Presbytery</span>
+  <h1 id="hero-title">Y-Summit</h1>
+  <div class="season-line"><span>Season 4</span><span>• 2026</span></div>
+  <div class="theme-ribbon">P² – Pursuit of Purpose</div>
+  <p class="verse">“But the LORD was with him; he showed him kindness and granted him favor in the eyes of the prison warden.”<b>Genesis 39:21</b></p>
+  <div class="event-meta">
+   <span><i>▦</i>15–19 December 2026</span>
+   <span><i>⌖</i>Kambui Girls’ Senior School,<br>Kiambu</span>
   </div>
-  <div class="count" id="count" aria-label="Countdown to the summit">
-   <div><b id="d">0</b><span>Days</span></div>
-   <div><b id="h">0</b><span>Hours</span></div>
-   <div><b id="m">0</b><span>Minutes</span></div>
-   <div><b id="s">0</b><span>Seconds</span></div>
-  </div>
+  <div class="hero-actions"><a class="btn btn-primary" href="register.html">Register Now →</a><a class="btn btn-outline" href="live.html">Watch Live ▷</a></div>
  </div></div>
-</div>
-<div class="facts"><div class="wrap">
- <div><b>11</b><span>Parishes</span></div>
- <div><b>41</b><span>Churches</span></div>
- <div><b>850+</b><span>Youth expected</span></div>
- <div><b>3</b><span>Sports</span></div>
+</section>
+<div class="facts"><div class="wrap facts-grid">
+ <div class="fact"><span class="fact-icon">♟</span><div><strong>11</strong><small>Parishes</small></div></div>
+ <div class="fact"><span class="fact-icon">⛪</span><div><strong>41</strong><small>Churches</small></div></div>
+ <div class="fact"><span class="fact-icon">♟</span><div><strong>850+</strong><small>Youth expected</small></div></div>
+ <div class="fact"><span class="fact-icon">🏆</span><div><strong>3</strong><small>Sports</small></div></div>
 </div></div>
-<section id="about"><div class="wrap about">
- <div>
-  <h2>One presbytery. One family. One mission.</h2>
+<section id="about"><div class="wrap about-grid">
+ <div class="about-copy">
+  <span class="eyebrow">Together in faith and fellowship</span>
+  <h2>One presbytery.<br>One family. One mission.</h2>
   <p>The Y-Summit is the annual gathering of young people from every church in PCEA Githunguri Presbytery. Together we worship, learn from the Bible, build leadership, play sports and make friends.</p>
-  <p>We want to raise a generation that lives in holiness, walks in the fear of God and changes society through Christ-centred leadership.</p>
-  <dl>
-   <dt>Dates</dt><dd>15–19 December 2026</dd>
-   <dt>Venue</dt><dd>Kambui Girls' Senior School</dd>
-   <dt>Dress code</dt><dd>Decent Christian attire</dd>
-   <dt>Included</dt><dd>Accommodation, breakfast, lunch and dinner</dd>
-  </dl>
+  <div class="mission-note"><span>✝</span><em>Raising a generation that lives in holiness, walks in the fear of God and changes society.</em></div>
+  <a class="btn btn-dark" href="#activities">Learn More →</a>
  </div>
- <img src="assets/images/about.jpg" alt="Youth at the Y-Summit" loading="lazy">
+ <div class="about-photo-wrap"><img class="about-photo" src="assets/images/summit-crowd.jpg" alt="Young people gathered at the Y-Summit" loading="lazy"></div>
 </div></section>
-<section id="facilitators" class="sand"><div class="wrap">
- <h2>Meet the facilitators</h2>
- <p class="lead">Ministers, leaders and mentors guiding this year's summit.</p>
- <img class="poster" src="assets/images/facilitators-poster.jpg" alt="Y-Summit 2026 Season 4 facilitators: Rev. Dave Muchangi, Rev. Amos Kimau, Rev. Evalyne Wamwenja, Rev. Nahashon, Pst. Ndegz, Pst. Raffian Samuel, Mr. Karanja Thuo, Madam Flash Mburu, Dr. Wakili Dionyusius, Mr. Joe Mwangi, Madam Lizz Ndabi and Mr. Perminus Kariuki" loading="lazy">
-</div></section>
-<section><div class="wrap">
- <h2>Teams that run the summit</h2>
- <p class="lead">Every department works so each participant is welcomed, fed, safe and cared for.</p>
- <div class="dep">
-  <span>Finance</span><span>Admission</span><span>Sports: football, volleyball, dance</span><span>Accommodation</span><span>Catering</span><span>Medical</span><span>Media</span><span>Security</span>
+<section class="facilitators" id="facilitators">
+ <div class="wrap">
+  <div class="section-heading"><span class="eyebrow">Learn · Grow · Be inspired</span><h2>Meet the Facilitators</h2><p>Ministers, leaders and mentors guiding this year's summit.</p></div>
+  <div class="facilitator-grid">
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Rev. Dave Muchangi<span class="facilitator-role">Youth Chaplain</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Rev. Amos Kimau<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Rev. Evalyne Wamwenja<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Rev. Nahashon<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Pst. Ndegz<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Pst. Raffian Samuel<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Mr. Karanja Thuo<span class="facilitator-role">Parish Youth Coordinator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Madam Flash Mburu<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Dr. Wakili Dionyusius<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Mr. Joe Mwangi<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Madam Lizz Ndabi<span class="facilitator-role">Facilitator</span></div></article>
+   <article class="facilitator-card"><div class="facilitator-placeholder" aria-hidden="true">＋</div><div class="facilitator-name">Mr. Perminus Kariuki<span class="facilitator-role">Facilitator</span></div></article>
+  </div>
  </div>
-</div></section>
-<section><div class="wrap">
- <h2>Partners and sponsors</h2>
- <div class="spons">
-  <img src="assets/images/sponsors/1.png" alt="Sponsor logo" loading="lazy">
-  <img src="assets/images/sponsors/2.png" alt="Sponsor logo" loading="lazy">
-  <img src="assets/images/sponsors/3.png" alt="Sponsor logo" loading="lazy">
-  <img src="assets/images/sponsors/4.png" alt="Sponsor logo" loading="lazy">
+</section>
+<section class="activities" id="activities">
+ <div class="wrap"><div class="section-heading"><span class="eyebrow">A summit for every gift</span><h2>Experience the Summit</h2><p>Faith, friendship, creativity and healthy competition—all in one gathering.</p></div>
+  <div class="activity-grid">
+   <article class="activity-card"><span class="activity-icon">🏆</span><div><strong>Sports</strong><small>Football · Volleyball · Dance</small></div></article>
+   <article class="activity-card"><span class="activity-icon">♫</span><div><strong>Praise & Worship</strong><small>Experience God</small></div></article>
+   <article class="activity-card"><span class="activity-icon">♟</span><div><strong>Fellowship</strong><small>Make new friends</small></div></article>
+   <article class="activity-card"><span class="activity-icon">📖</span><div><strong>Bible Teaching</strong><small>Grow in faith</small></div></article>
+  </div>
  </div>
+</section>
+<section id="gallery" class="facilitators">
+ <div class="wrap"><div class="section-heading"><span class="eyebrow">Moments that bring us together</span><h2>Summit Gallery</h2><p>Memories, worship and fellowship from the Y-Summit community.</p></div>
+  <div class="activity-grid">
+   <div class="activity-card"><span class="activity-icon">📸</span><div><strong>Summit Moments</strong><small>Photos and memories</small></div></div>
+   <div class="activity-card"><span class="activity-icon">🎥</span><div><strong>Watch Live</strong><small>Join the gathering online</small></div></div>
+   <div class="activity-card"><span class="activity-icon">📱</span><div><strong>Share the Moment</strong><small>Invite your friends</small></div></div>
+   <div class="activity-card"><span class="activity-icon">❤️</span><div><strong>Our Community</strong><small>One presbytery family</small></div></div>
+  </div>
+ </div>
+</section>
+<section class="register-band"><div class="wrap register-inner">
+ <div><h2>Secure Your Place Today</h2><p>Registration is open to youth in PCEA Githunguri Presbytery. Register before the deadline and be part of the experience.</p></div>
+ <div class="fee">KES 2,200<small>per person</small></div>
+ <a class="btn btn-primary" href="register.html">Register Now →</a>
 </div></section>
-<div class="reg"><div class="wrap">
- <h2>Secure your place</h2>
- <p>Registration is open to all youth in PCEA Githunguri Presbytery. Sports chairpersons: register your football, volleyball and dance teams before the deadline.</p>
- <div class="fee">KES 2,200 <small>per person</small></div>
- <a class="btn pri" href="register.html">Register now</a>
-</div></div>
-<section><div class="wrap">
- <h2>Questions</h2>
+<section><div class="wrap"><div class="section-heading"><span class="eyebrow">Need to know?</span><h2>Frequently Asked Questions</h2></div>
  <div class="faq">
   <details><summary>Who can register?</summary><p>Young people from churches within PCEA Githunguri Presbytery.</p></details>
   <details><summary>How do I register?</summary><p>Open the registration page, fill in your personal, church and account details, and submit. Payment is confirmed at the admission desk when you arrive.</p></details>
   <details><summary>What happens at the summit?</summary><p>Worship, Bible teaching, leadership sessions, missions, fellowship and sports competitions.</p></details>
-  <details><summary>Where is it?</summary><p>Kambui Girls' Senior School, Githunguri area, Kiambu County. Accommodation and meals are provided.</p></details>
+  <details><summary>Where is the summit?</summary><p>Kambui Girls' Senior School, Kiambu County. Accommodation and meals are provided.</p></details>
  </div>
 </div></section>
 </main>
 <footer id="contact"><div class="wrap">
- <div class="g">
-  <div>
-   <h3>PCEA Githunguri Presbytery Youth</h3>
-   <p>Y-Summit Season 4, 2026</p>
-  </div>
-  <div>
-   <h3>Contact</h3>
-   <ul>
-    <li><a href="tel:+254713875701">0713 875 701</a></li>
-    <li><a href="mailto:gysummitadmin@gmail.com">gysummitadmin@gmail.com</a></li>
-   </ul>
-  </div>
-  <div>
-   <h3>Follow</h3>
-   <ul>
-    <li>Facebook: PCEA Githunguri Presbytery Y-summit</li>
-    <li>Instagram: PCEA Githunguri Presbytery Youth</li>
-    <li>TikTok: Githunguri Presbytery Youth</li>
-   </ul>
-  </div>
+ <div class="footer-grid">
+  <div><div class="footer-brand"><img src="assets/images/pcea-youth-fellowship-crest.jpg" alt=""><div><strong>PCEA Githunguri<br>Presbytery Youth</strong><p>Y-Summit Season 4 · 2026</p></div></div></div>
+  <div><h3>Quick Links</h3><ul><li><a href="#">Home</a></li><li><a href="#about">About</a></li><li><a href="#facilitators">Facilitators</a></li><li><a href="#gallery">Gallery</a></li><li><a href="live.html">Live</a></li></ul></div>
+  <div><h3>Contact</h3><ul><li><a href="tel:+254713875701">0713 875 701</a></li><li><a href="mailto:gysummitadmin@gmail.com">gysummitadmin@gmail.com</a></li></ul></div>
+  <div><h3>Follow Us</h3><div class="footer-social"><a href="#" aria-label="Facebook">f</a><a href="#" aria-label="Instagram">◎</a><a href="#" aria-label="TikTok">♪</a><a href="#" aria-label="WhatsApp">◉</a></div><p style="margin-top:16px;color:#ffbf60;font-weight:800">P² – Pursuit of Purpose</p></div>
  </div>
- <p class="copy">© 2026 Y-Summit | PCEA Githunguri Presbytery. All rights reserved.</p>
+ <p class="copyright">© 2026 Y-Summit | PCEA Githunguri Presbytery. All rights reserved.</p>
 </div></footer>
 <script>
 (function(){
- var t=new Date('2026-12-15T00:00:00+03:00').getTime();
- function p(n){return n<10?'0'+n:n}
- function tick(){
-  var x=Math.max(0,t-Date.now());
-  document.getElementById('d').textContent=Math.floor(x/864e5);
-  document.getElementById('h').textContent=p(Math.floor(x%864e5/36e5));
-  document.getElementById('m').textContent=p(Math.floor(x%36e5/6e4));
-  document.getElementById('s').textContent=p(Math.floor(x%6e4/1e3));
- }
- tick();setInterval(tick,1000);
+ const toggle=document.querySelector('.menu-toggle');
+ const nav=document.getElementById('main-nav');
+ if(toggle&&nav){toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');toggle.textContent=open?'✕':'☰';});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}));}
 })();
 </script>
 </body>

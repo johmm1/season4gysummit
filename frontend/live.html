@@ -4,26 +4,36 @@
 import { apiUrl } from "./assets/js/config.js";
 const heading = document.getElementById("liveHeading");
 const notice = document.getElementById("liveNotice");
+const player = document.getElementById("livePlayer");
+const actions = document.getElementById("liveActions");
+const safeUrl = (raw) => {
+  try { const u = new URL(raw); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; }
+  catch { return ""; }
+};
 try {
   const response = await fetch(apiUrl("/public/settings"), { cache: "no-store" });
   if (!response.ok) throw new Error("Could not load livestream settings");
   const { settings = {} } = await response.json();
   const live = settings.livestreamSettingsForm || {};
   heading.textContent = live.title || "GY Summit Livestream";
-  if (live.url) {
-    const target = new URL(live.url);
-    if (target.protocol === "https:" || target.protocol === "http:") {
-      window.location.replace(target.href);
-    } else {
-      notice.textContent = "The saved livestream link is not valid. Please contact the summit team.";
-    }
+  const choices = [
+    { name: "YouTube", url: live.youtubeUrl || (/youtu/i.test(live.url || "") ? live.url : "") },
+    { name: "Facebook", url: live.facebookUrl || (/facebook/i.test(live.url || "") ? live.url : "") },
+    { name: "TikTok", url: live.tiktokUrl || (/tiktok/i.test(live.url || "") ? live.url : "") }
+  ].map(item => ({ ...item, url: safeUrl(item.url) })).filter(item => item.url);
+  if (choices.length) {
+    notice.textContent = "Where would you like to watch the Y-Summit?";
+    actions.innerHTML = choices.map(item =>
+      '<a class="btn btn-primary" style="text-decoration:none" href="' + item.url.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" target="_blank" rel="noopener noreferrer">Watch on ' + item.name + '</a>'
+    ).join("");
   } else {
     notice.textContent = live.notice || (live.startTime
       ? "Livestream starts at " + live.startTime + ". Please check back."
-      : "The livestream link has not been added yet. Please check back later.");
+      : "Livestream links have not been added yet. Please check back later.");
+    actions.innerHTML = "";
   }
 } catch (error) {
   notice.textContent = "Livestream details are temporarily unavailable. Please try again later.";
-  console.error("Livestream redirect failed:", error);
+  console.error("Livestream links could not be loaded:", error);
 }
 </script></body></html>

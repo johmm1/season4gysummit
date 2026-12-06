@@ -141,3 +141,91 @@ body:has(.hero) button:focus-visible { outline:3px solid #e7a05f; outline-offset
     animation-iteration-count:1 !important; transition-duration:.01ms !important;
   }
 }
+
+
+/* Season 4 visual direction: warm orange, teal and soft ivory */
+body:has(.hero) .hero {
+  min-height: min(820px, calc(100svh - 76px));
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(43,181,190,.32), transparent 34%),
+    radial-gradient(ellipse at 12% 90%, rgba(232,119,35,.34), transparent 38%),
+    linear-gradient(125deg,#24180f 0%,#49220e 48%,#123d42 100%);
+}
+body:has(.hero) .hero::before {
+  background:
+    linear-gradient(90deg,rgba(18,13,9,.84) 0%,rgba(24,17,11,.63) 54%,rgba(13,38,40,.35) 100%),
+    linear-gradient(0deg,rgba(15,12,9,.55),transparent 48%);
+}
+body:has(.hero) .hero-content { position:relative; z-index:2; }
+body:has(.hero) .hero-content::before {
+  content:""; position:absolute; z-index:-1; inset:7% 8%;
+  border:1px solid rgba(255,255,255,.13); border-radius:30px;
+  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.015));
+  box-shadow:0 24px 80px rgba(0,0,0,.16); backdrop-filter:blur(3px);
+}
+body:has(.hero) .hero h1 { max-width:850px; margin:16px auto; }
+body:has(.hero) .hero .theme { text-shadow:0 3px 20px rgba(0,0,0,.22); }
+body:has(.hero) .hero-buttons .primary-btn { background:linear-gradient(120deg,#f39a3e,#e45b25); }
+body:has(.hero) .hero-buttons .secondary-btn:hover { background:rgba(255,255,255,.2); }
+body:has(.hero) .countdown {
+  background:linear-gradient(120deg,#fffaf3,#f3eee5);
+  border-bottom:1px solid rgba(122,72,34,.1);
+}
+body:has(.hero) .time-box {
+  border:1px solid rgba(177,91,35,.14); border-radius:16px;
+  background:#fff; box-shadow:0 10px 30px rgba(58,39,22,.06);
+}
+body:has(.hero) .time-box .time-num { color:#a94b13; }
+body:has(.hero) .facilitators-section {
+  padding:clamp(58px,7vw,92px) clamp(18px,6vw,76px);
+  background:linear-gradient(180deg,#fffaf3 0%,#f5efe6 100%);
+}
+body:has(.hero) .facilitators-heading { text-align:center; margin:0 auto 34px; }
+body:has(.hero) .facilitators-heading .eyebrow {
+  display:inline-block; color:#ad511c; font-size:11px; font-weight:800;
+  letter-spacing:.2em; margin-bottom:12px;
+}
+body:has(.hero) .facilitator-grid {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px;
+}
+body:has(.hero) .facilitator-card {
+  overflow:hidden; background:#fff; border-radius:19px;
+  border:1px solid rgba(100,75,48,.1);
+  box-shadow:0 10px 30px rgba(48,36,22,.07);
+  transition:transform .22s ease,box-shadow .22s ease;
+}
+body:has(.hero) .facilitator-card:hover {
+  transform:translateY(-5px); box-shadow:0 18px 38px rgba(48,36,22,.12);
+}
+body:has(.hero) .facilitator-card img {
+  display:block; width:100%; height:250px; object-fit:cover; object-position:top center;
+  background:linear-gradient(145deg,#f36a32,#f2a33b);
+}
+body:has(.hero) .facilitator-card div { padding:17px 16px 19px; }
+body:has(.hero) .facilitator-card h3 {
+  margin:0 0 6px; color:#30271f; font-size:15px; line-height:1.35;
+}
+body:has(.hero) .facilitator-card p {
+  margin:0; color:#a95420; font-size:12px; font-weight:650; line-height:1.5;
+}
+body:has(.hero) .event-card,
+body:has(.hero) .stat-card,
+body:has(.hero) .department-card { background:#fff; }
+body:has(.hero) .cta {
+  position:relative; overflow:hidden;
+  background:radial-gradient(circle at 85% 20%,rgba(56,194,190,.26),transparent 30%),
+             linear-gradient(120deg,#78300f,#b9501b 58%,#d77d31);
+}
+body:has(.hero) footer { border-top:3px solid #b85b20; }
+@media(max-width:900px) {
+  body:has(.hero) .facilitator-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  body:has(.hero) .facilitator-card img { height:230px; }
+}
+@media(max-width:600px) {
+  body:has(.hero) .facilitator-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  body:has(.hero) .facilitator-card img { height:190px; }
+  body:has(.hero) .facilitator-card div { padding:13px 11px 15px; }
+  body:has(.hero) .facilitator-card h3 { font-size:13px; }
+  body:has(.hero) .facilitator-card p { font-size:11px; }
+  body:has(.hero) .hero-content::before { inset:3% 2%; border-radius:22px; }
+}

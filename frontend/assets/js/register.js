@@ -138,6 +138,7 @@ form?.addEventListener("submit", async (e) => {
       method: "POST",
       body: {
         fullName: $("fullname").value.trim(),
+        username: $("username").value.trim(),
         email: $("email").value.trim(),
         password,
         phone: $("phone").value.trim(),

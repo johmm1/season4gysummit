@@ -32,6 +32,7 @@ router.put(
     const body = z.object({
       livestreamSettingsForm: z.object({
         enabled: z.boolean().optional(), url: z.string().max(500).optional(),
+        youtubeUrl: z.string().max(500).optional(), facebookUrl: z.string().max(500).optional(), tiktokUrl: z.string().max(500).optional(),
         title: z.string().max(150).optional(), notice: z.string().max(300).optional(),
         startTime: z.string().max(80).optional(), status: z.enum(["scheduled", "live", "ended"]).optional(),
       }).optional(),

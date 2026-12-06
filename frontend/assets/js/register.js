@@ -78,6 +78,7 @@ const otherInputs = ["otherPresbyteryName", "otherParishName", "otherChurchName"
 function toggleOtherPresbytery(isOther) {
   if (registeredStructure) registeredStructure.style.display = isOther ? "none" : "grid";
   if (otherStructure) otherStructure.style.display = isOther ? "grid" : "none";
+  ["parish", "church"].forEach((id) => { const field = $(id); if (field) field.required = !isOther; });
   otherInputs.forEach((id) => { const field = $(id); if (field) field.required = isOther; });
   if (isOther) {
     selectedPresbyteryId = "other";

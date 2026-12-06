@@ -646,7 +646,7 @@ function wirePublicMediaSettings() {
       notice: $("liveNotice").value.trim(),
     };
     const platformLinks = [next.youtubeUrl, next.facebookUrl, next.tiktokUrl].filter(Boolean);
-    if (platformLinks.some((url) => !/^https?:\\/\\//i.test(url))) {
+    if (platformLinks.some((url) => !(url.startsWith("https://") || url.startsWith("http://")))) {
       setStatus("Save failed: each link must begin with https:// or http://.");
       showError("All livestream links must start with https:// or http://.");
       return;

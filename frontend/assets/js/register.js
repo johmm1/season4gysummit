@@ -31,7 +31,7 @@ async function loadPresbyteries() {
     const { items } = await apiFetch("/structure/presbyteries");
     presbyterySelect.innerHTML =
       `<option value="">Select Presbytery</option>` +
-      items.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+      items.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("") + `<option value="other">Other Presbytery (not listed)</option>`;
 
     // Only one presbytery today — select it automatically and load its parishes.
     if (items.length === 1) {
@@ -70,6 +70,23 @@ $("presbytery")?.addEventListener("change", async (e) => {
     showError(err.message || "Could not load parishes for that presbytery.");
   }
 });
+
+
+const registeredStructure = $("registeredChurchStructure");
+const otherStructure = $("otherChurchStructure");
+const otherInputs = ["otherPresbyteryName", "otherParishName", "otherChurchName"];
+function toggleOtherPresbytery(isOther) {
+  if (registeredStructure) registeredStructure.style.display = isOther ? "none" : "grid";
+  if (otherStructure) otherStructure.style.display = isOther ? "grid" : "none";
+  otherInputs.forEach((id) => { const field = $(id); if (field) field.required = isOther; });
+  if (isOther) {
+    selectedPresbyteryId = "other";
+    selectedParishId = null;
+    if ($("parish")) $("parish").value = "";
+    if ($("church")) $("church").value = "";
+  }
+}
+$("presbytery")?.addEventListener("change", (e) => toggleOtherPresbytery(e.target.value === "other"));
 
 // Register the change handler before loading; the single-presbytery auto-select
 // dispatches a change event to load its parish options.
@@ -142,9 +159,13 @@ form?.addEventListener("submit", async (e) => {
         email: $("email").value.trim(),
         password,
         phone: $("phone").value.trim(),
-        presbyteryId,
-        parishId,
-        churchId,
+        presbyteryChoice: $("presbytery")?.value === "other" ? "other" : "listed",
+        presbyteryId: $("presbytery")?.value === "other" ? undefined : presbyteryId,
+        parishId: $("presbytery")?.value === "other" ? undefined : parishId,
+        churchId: $("presbytery")?.value === "other" ? undefined : churchId,
+        otherPresbyteryName: $("otherPresbyteryName")?.value.trim() || undefined,
+        otherParishName: $("otherParishName")?.value.trim() || undefined,
+        otherChurchName: $("otherChurchName")?.value.trim() || undefined,
         dateOfBirth: $("dob")?.value || undefined,
         gender: $("gender")?.value || undefined,
         emergencyContactName: $("emergencyName")?.value.trim() || undefined,

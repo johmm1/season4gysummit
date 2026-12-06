@@ -29,6 +29,8 @@ const Church = sequelize.define("Church", {
 const User = sequelize.define("User", {
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
   fullName: { type: DataTypes.STRING(120), allowNull: false },
+  // Optional for legacy accounts; new participant registrations require a unique username.
+  username: { type: DataTypes.STRING(24), allowNull: true, unique: true, validate: { is: /^[a-z0-9_]+$/ } },
   // Email is NOT unique: a chairperson or parent may register several youths
   // under one address. The phone number is the unique identity.
   email: { type: DataTypes.STRING(160), allowNull: false, validate: { isEmail: true } },

@@ -116,6 +116,10 @@ const registerSchema = z.object({
   presbyteryId: z.coerce.number().int().nullish(),
   parishId: z.coerce.number().int().nullish(),
   churchId: z.coerce.number().int().nullish(),
+  presbyteryChoice: z.enum(["listed", "other"]).optional().default("listed"),
+  otherPresbyteryName: z.string().trim().min(2).max(120).optional(),
+  otherParishName: z.string().trim().min(2).max(120).optional(),
+  otherChurchName: z.string().trim().min(2).max(120).optional(),
   dateOfBirth: z.string().optional(),
   gender: z.enum(["MALE", "FEMALE"]).optional(),
   emergencyContactName: z.string().max(120).optional(),
@@ -135,6 +139,9 @@ router.post(
   authLimiter,
   asyncHandler(async (req, res) => {
     const body = registerSchema.parse(req.body);
+    if (body.presbyteryChoice === "other" && (!body.otherPresbyteryName || !body.otherParishName || !body.otherChurchName)) {
+      throw new ApiError(400, "Please provide the presbytery, parish and church names for your other presbytery.");
+    }
     const general = await getForm("generalSettingsForm");
     let ticketPrice = general.registrationFee !== undefined && general.registrationFee !== ""
       ? Number(general.registrationFee)
@@ -151,7 +158,11 @@ router.post(
       const created = await User.create({
         fullName: body.fullName, username, email: body.email.toLowerCase(), phone: normalizePhone(body.phone),
         passwordHash, presbyteryId: body.presbyteryId, parishId: body.parishId,
-        churchId: body.churchId, dateOfBirth: body.dateOfBirth || null, gender: body.gender,
+        churchId: body.churchId,
+        otherPresbyteryName: body.presbyteryChoice === "other" ? body.otherPresbyteryName : null,
+        otherParishName: body.presbyteryChoice === "other" ? body.otherParishName : null,
+        otherChurchName: body.presbyteryChoice === "other" ? body.otherChurchName : null,
+        dateOfBirth: body.dateOfBirth || null, gender: body.gender,
         emergencyContactName: body.emergencyContactName,
         emergencyContactPhone: body.emergencyContactPhone ? normalizePhone(body.emergencyContactPhone) : undefined,
         idNumber: body.idNumber, hasMedicalCondition: body.hasMedicalCondition ?? false,

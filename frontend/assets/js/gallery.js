@@ -634,7 +634,8 @@ function wirePublicMediaSettings() {
       status: $("liveStatus").value,
       notice: $("liveNotice").value.trim(),
     };
-    if (next.url && !/^https?:\/\//i.test(next.url)) { showError("Enter a valid YouTube or TikTok URL."); return; }
+    const platformLinks = [next.youtubeUrl, next.facebookUrl, next.tiktokUrl].filter(Boolean);
+    if (platformLinks.some((url) => !/^https?:\\/\\//i.test(url))) { showError("All livestream links must start with https:// or http://."); return; }
     try {
       await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { livestreamSettingsForm: next } });
       livestreamSettings = next;

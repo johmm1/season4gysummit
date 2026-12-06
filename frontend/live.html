@@ -1,39 +1,99 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>View Live | GY Summit 2026</title><link rel="stylesheet" href="assets/css/variables.css"><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/responsive.css"><link rel="stylesheet" href="assets/css/mobile.css">
-<link rel="stylesheet" href="assets/css/typography.css"><style>body{padding:24px;background:#f7f7f7}.live-wrap{max-width:900px;margin:35px auto;background:#fff;padding:24px;border-radius:18px;box-shadow:0 8px 28px #0001}.player{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:12px;overflow:hidden}.player iframe{width:100%;height:100%;border:0}.notice{padding:18px;background:#fff4e8;border-radius:10px;margin-top:18px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}</style></head><body><main class="live-wrap"><a href="index.html">← Back to summit website</a><h1 id="liveHeading">GY Summit Livestream</h1><div id="livePlayer"></div><div id="liveNotice" class="notice">Livestream details will be announced here.</div><div class="actions" id="liveActions"></div></main><script type="module">
-import { apiUrl } from "./assets/js/config.js";
-const heading = document.getElementById("liveHeading");
-const notice = document.getElementById("liveNotice");
-const player = document.getElementById("livePlayer");
-const actions = document.getElementById("liveActions");
-const safeUrl = (raw) => {
-  try { const u = new URL(raw); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; }
-  catch { return ""; }
-};
-try {
-  const response = await fetch(apiUrl("/public/settings"), { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load livestream settings");
-  const { settings = {} } = await response.json();
-  const live = settings.livestreamSettingsForm || {};
-  heading.textContent = live.title || "GY Summit Livestream";
-  const choices = [
-    { name: "YouTube", url: live.youtubeUrl || (/youtu/i.test(live.url || "") ? live.url : "") },
-    { name: "Facebook", url: live.facebookUrl || (/facebook/i.test(live.url || "") ? live.url : "") },
-    { name: "TikTok", url: live.tiktokUrl || (/tiktok/i.test(live.url || "") ? live.url : "") }
-  ].map(item => ({ ...item, url: safeUrl(item.url) })).filter(item => item.url);
-  if (choices.length) {
-    notice.textContent = "Where would you like to watch the Y-Summit?";
-    actions.innerHTML = choices.map(item =>
-      '<a class="btn btn-primary" style="text-decoration:none" href="' + item.url.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + '" target="_blank" rel="noopener noreferrer">Watch on ' + item.name + '</a>'
-    ).join("");
-  } else {
-    notice.textContent = live.notice || (live.startTime
-      ? "Livestream starts at " + live.startTime + ". Please check back."
-      : "Livestream links have not been added yet. Please check back later.");
-    actions.innerHTML = "";
-  }
-} catch (error) {
-  notice.textContent = "Livestream details are temporarily unavailable. Please try again later.";
-  console.error("Livestream links could not be loaded:", error);
-}
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch Live | GY Summit 2026</title>
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/responsive.css">
+  <link rel="stylesheet" href="assets/css/mobile.css">
+  <link rel="stylesheet" href="assets/css/typography.css">
+  <style>
+    body{padding:24px;background:#f7f7f7}
+    .live-wrap{max-width:900px;margin:35px auto;background:#fff;padding:clamp(20px,4vw,36px);border-radius:18px;box-shadow:0 8px 28px #0001;text-align:center}
+    .live-intro{color:#596579;max-width:620px;margin:0 auto 24px}
+    .live-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:28px 0}
+    .live-button{display:inline-flex;align-items:center;justify-content:center;min-width:190px;min-height:54px;padding:14px 22px;border-radius:12px;background:#1456a0;color:#fff;text-decoration:none;font-weight:700;border:0}
+    .live-button:hover{filter:brightness(1.08)}
+    .live-button[aria-disabled="true"]{background:#aab4c2;color:#fff;cursor:not-allowed;pointer-events:none}
+    .live-status{padding:16px;background:#f1f5f9;border-radius:10px;margin-top:18px;color:#334155}
+    .back-link{display:inline-block;margin-bottom:18px}
+  </style>
+</head>
+<body>
+  <main class="live-wrap">
+    <a class="back-link" href="index.html">← Back to summit website</a>
+    <h1 id="liveHeading">GY Summit Livestream</h1>
+    <p class="live-intro">Choose your preferred platform below to watch the Y-Summit live.</p>
+    <div class="live-actions" id="liveActions" aria-label="Livestream platforms">
+      <a class="live-button" id="youtubeButton" href="#" aria-disabled="true">Watch on YouTube</a>
+      <a class="live-button" id="facebookButton" href="#" aria-disabled="true">Watch on Facebook</a>
+      <a class="live-button" id="tiktokButton" href="#" aria-disabled="true">Watch on TikTok</a>
+    </div>
+    <div class="live-status" id="liveNotice" role="status" aria-live="polite">Loading livestream links…</div>
+  </main>
+  <script type="module">
+    import { apiUrl } from "./assets/js/config.js";
+
+    const heading = document.getElementById("liveHeading");
+    const notice = document.getElementById("liveNotice");
+    const safeUrl = (raw) => {
+      try {
+        const url = new URL(raw);
+        return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+      } catch {
+        return "";
+      }
+    };
+
+    const buttons = {
+      youtube: document.getElementById("youtubeButton"),
+      facebook: document.getElementById("facebookButton"),
+      tiktok: document.getElementById("tiktokButton")
+    };
+
+    function setButton(button, rawUrl) {
+      const url = safeUrl(rawUrl || "");
+      if (url) {
+        button.href = url;
+        button.target = "_blank";
+        button.rel = "noopener noreferrer";
+        button.removeAttribute("aria-disabled");
+      } else {
+        button.href = "#";
+        button.removeAttribute("target");
+        button.removeAttribute("rel");
+        button.setAttribute("aria-disabled", "true");
+      }
+      return Boolean(url);
+    }
+
+    try {
+      const response = await fetch(apiUrl("/public/settings"), { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load public settings");
+      const data = await response.json();
+      const settings = data.settings || {};
+      const live = settings.livestreamSettingsForm || {};
+
+      heading.textContent = live.title || "GY Summit Livestream";
+
+      const legacyUrl = live.url || "";
+      const hasYouTube = setButton(buttons.youtube, live.youtubeUrl || (/youtu/i.test(legacyUrl) ? legacyUrl : ""));
+      const hasFacebook = setButton(buttons.facebook, live.facebookUrl || (/facebook/i.test(legacyUrl) ? legacyUrl : ""));
+      const hasTikTok = setButton(buttons.tiktok, live.tiktokUrl || (/tiktok/i.test(legacyUrl) ? legacyUrl : ""));
+
+      if (hasYouTube || hasFacebook || hasTikTok) {
+        notice.textContent = "Select an active platform above to watch the summit live.";
+      } else {
+        notice.textContent = live.notice || (live.startTime
+          ? "Livestream starts at " + live.startTime + ". Links will appear here when available."
+          : "The livestream links are not available yet. Please check back later.");
+      }
+    } catch (error) {
+      notice.textContent = "Livestream links could not be loaded right now. Please refresh and try again.";
+      console.error("Livestream settings error:", error);
+    }
+  </script>
+</body>
+</html>

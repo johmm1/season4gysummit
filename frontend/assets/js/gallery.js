@@ -26,6 +26,9 @@ let items = [];
 let activePreviewId = null;
 const draftKey = "gySummitGalleryDraft";
 
+// Attach the livestream form handler before any awaited startup requests.
+wirePublicMediaSettings();
+
 const admin = await requireAdminSession();
 if (admin) {
   wireLogoutButton();
@@ -38,7 +41,6 @@ if (admin) {
   wireFilters();
   wireModal();
   await loadPublicMediaSettings();
-  wirePublicMediaSettings();
   await loadPageSettings(GALLERY_FORMS);
   wireSettingsForms();
   wireSettingsFileUploads();
@@ -624,6 +626,15 @@ async function loadPublicMediaSettings() {
 function wirePublicMediaSettings() {
   $("livestreamSettingsForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    const form = $("livestreamSettingsForm");
+    const button = form?.querySelector('button[type="submit"]');
+    const status = $("livestreamSaveStatus");
+    const setStatus = (message, ok = false) => {
+      if (status) {
+        status.textContent = message;
+        status.style.color = ok ? "#15803d" : "#b45309";
+      }
+    };
     const next = {
       enabled: $("liveEnabled").checked,
       title: $("liveTitle").value.trim(),
@@ -635,12 +646,30 @@ function wirePublicMediaSettings() {
       notice: $("liveNotice").value.trim(),
     };
     const platformLinks = [next.youtubeUrl, next.facebookUrl, next.tiktokUrl].filter(Boolean);
-    if (platformLinks.some((url) => !(url.startsWith("https://") || url.startsWith("http://")))) { showError("All livestream links must start with https:// or http://."); return; }
+    if (platformLinks.some((url) => !/^https?:\\/\\//i.test(url))) {
+      setStatus("Save failed: each link must begin with https:// or http://.");
+      showError("All livestream links must start with https:// or http://.");
+      return;
+    }
+    if (button) button.disabled = true;
+    setStatus("Saving livestream settings…");
     try {
       await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { livestreamSettingsForm: next } });
-      livestreamSettings = next;
-      showSuccess("Livestream settings saved. The public page will update.");
-    } catch (err) { showError(err.message || "Could not save livestream settings."); }
+      const verified = await apiFetch("/gallery/public-content-settings");
+      const saved = verified.livestreamSettingsForm || {};
+      const fields = ["enabled", "title", "youtubeUrl", "facebookUrl", "tiktokUrl", "startTime", "status", "notice"];
+      if (fields.some((key) => (saved[key] ?? (key === "enabled" ? false : "")) !== next[key])) {
+        throw new Error("The server accepted the request but the saved settings did not match. Please try again.");
+      }
+      livestreamSettings = saved;
+      setStatus("Settings saved and verified. The public page will use these links.", true);
+      showSuccess("Livestream settings saved and verified.");
+    } catch (err) {
+      setStatus("Save failed: " + (err.message || "Could not save livestream settings."));
+      showError(err.message || "Could not save livestream settings.");
+    } finally {
+      if (button) button.disabled = false;
+    }
   });
   $("publicMediaLinkForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();

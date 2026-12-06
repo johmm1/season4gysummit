@@ -95,6 +95,7 @@ async function ensureSchema() {
       references: { model: Dormitory.getTableName(), key: "id" },
       onDelete: "SET NULL",
     });
+    await addColumnIfMissing(User, "username", { type: DataTypes.STRING(24), allowNull: true });
     await addColumnIfMissing(User, "whatsappStatus", { type: DataTypes.STRING(20), allowNull: false, defaultValue: "UNKNOWN" });
     await addColumnIfMissing(User, "whatsappChannelJoined", { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false });
     await addColumnIfMissing(User, "whatsappJoinedAt", { type: DataTypes.DATE, allowNull: true });
@@ -113,6 +114,7 @@ async function ensureSchema() {
     await sequelize.query('CREATE INDEX IF NOT EXISTS "users_role_parish_lookup" ON "' + userTableName + '" ("role", "parishId")');
     await sequelize.query('CREATE INDEX IF NOT EXISTS "attendance_type_user_lookup" ON "' + attendanceTableName + '" ("type", "userId")');
     await sequelize.query('CREATE INDEX IF NOT EXISTS "parishes_presbytery_name_lookup" ON "' + parishTableName + '" ("presbyteryId", "name")');
+    await sequelize.query('CREATE UNIQUE INDEX IF NOT EXISTS "users_username_unique" ON "' + userTableName + '" ("username") WHERE "username" IS NOT NULL');
     await dropEmailUniqueness();
     console.log("✅ Schema is up to date.");
   } catch (err) {

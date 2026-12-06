@@ -96,6 +96,9 @@ async function ensureSchema() {
       onDelete: "SET NULL",
     });
     await addColumnIfMissing(User, "username", { type: DataTypes.STRING(24), allowNull: true });
+    await addColumnIfMissing(User, "otherPresbyteryName", { type: DataTypes.STRING(120), allowNull: true });
+    await addColumnIfMissing(User, "otherParishName", { type: DataTypes.STRING(120), allowNull: true });
+    await addColumnIfMissing(User, "otherChurchName", { type: DataTypes.STRING(120), allowNull: true });
     await addColumnIfMissing(User, "whatsappStatus", { type: DataTypes.STRING(20), allowNull: false, defaultValue: "UNKNOWN" });
     await addColumnIfMissing(User, "whatsappChannelJoined", { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false });
     await addColumnIfMissing(User, "whatsappJoinedAt", { type: DataTypes.DATE, allowNull: true });

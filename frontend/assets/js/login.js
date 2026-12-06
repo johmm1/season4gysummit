@@ -72,7 +72,7 @@ form?.addEventListener("submit", async (e) => {
   const identifier = $("email").value.trim();
   const password = $("password").value;
   if (!identifier || !password) {
-    showError("Enter your email or phone number and password.");
+    showError("Enter your username, email or phone number and password.");
     return;
   }
 
@@ -129,7 +129,7 @@ async function completeLogin(loginRequest) {
     redirectForRole(verified.user);
   } catch (err) {
     console.error("Login/session verification failed:", err);
-    showError(err.message || "Login failed. Check your email/phone and password, then try again.");
+    showError(err.message || "Login failed. Check your username, email/phone and password, then try again.");
     if (otpForm && pendingChallengeId) $("adminOtp")?.focus();
     if (submitBtn) {
       submitBtn.disabled = false;

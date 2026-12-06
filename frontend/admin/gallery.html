@@ -445,7 +445,7 @@ Media Stats
 </section><!-- LIVESTREAM AND PUBLIC MEDIA LINK SETTINGS -->
 <section class="dashboard-panel" id="livestreamControls">
   <div class="panel-header"><h2><i class="fa-solid fa-tower-broadcast"></i> Public Livestream & Media Links</h2></div>
-  <form id="livestreamSettingsForm" onsubmit="event.preventDefault();">
+  <form id="livestreamSettingsForm" novalidate>
     <div class="form-grid">
       <div class="form-group"><label for="liveTitle">Livestream title</label><input id="liveTitle" maxlength="150" placeholder="GY Summit Live"></div>
       <div class="form-group"><label for="liveYoutubeUrl">YouTube link</label><input id="liveYoutubeUrl" type="url" placeholder="https://youtube.com/..."></div>
@@ -456,7 +456,7 @@ Media Stats
       <div class="form-group full-width"><label for="liveNotice">Message shown when not live</label><textarea id="liveNotice" rows="2" maxlength="300" placeholder="Livestream starts at 10:00 AM. Please check back."></textarea></div>
     </div>
     <label class="switch-row"><span><strong>Show livestream on public website</strong><p>Turn this off when no stream is planned.</p></span><input id="liveEnabled" type="checkbox"></label>
-    <div class="form-save-row"><button type="submit" class="btn btn-primary btn-sm">Save Livestream Settings</button><p id="livestreamSaveStatus" role="status" aria-live="polite" style="margin:8px 0 0;font-size:14px;"></p></div>
+    <div class="form-save-row"><button id="saveLivestreamSettings" type="button" class="btn btn-primary btn-sm">Save Livestream Settings</button><p id="livestreamSaveStatus" role="status" aria-live="polite" style="margin:8px 0 0;font-size:14px;"></p></div>
   </form>
   <hr style="margin:24px 0"><h3>Add a public media link</h3>
   <form id="publicMediaLinkForm">

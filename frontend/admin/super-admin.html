@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Admin | Y-Summit Season 4 2026</title>
+<link rel="stylesheet" href="../assets/css/variables.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/admin.css">
+<link rel="stylesheet" href="../assets/css/dashboard-refined.css">
+<link rel="stylesheet" href="../assets/css/mobile.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<style>
+.sa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.sa-card{background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:20px;min-width:0}
+.sa-card h2{margin:0 0 8px}.sa-muted{color:var(--muted,#64748b);font-size:.92rem}
+.sa-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:16px}
+.sa-form label{display:block;font-weight:600;margin-bottom:6px}
+.sa-form input,.sa-form select{width:100%;min-height:44px;padding:10px;border:1px solid #cbd5e1;border-radius:9px}
+.sa-table-wrap{overflow-x:auto;margin-top:14px}.sa-table{width:100%;border-collapse:collapse;min-width:580px}
+.sa-table th,.sa-table td{text-align:left;padding:11px;border-bottom:1px solid #e5e7eb}
+.sa-table th{background:#f8fafc}.sa-actions{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:16px}
+.sa-actions button{min-height:44px}.sa-notice{padding:12px;border-radius:10px;margin:12px 0;background:#f1f5f9}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+<div class="sidebar-logo"><img src="../assets/images/logo.png" alt="Y-Summit"><h2>Y-Summit</h2><p>Super Administration</p></div>
+<nav></nav>
+<div class="sidebar-footer"><h4>PCEA Githunguri Presbytery</h4><small>Y-Summit Season 4 2026</small></div>
+</aside>
+<main class="admin-main">
+<header class="admin-header">
+<button class="mobile-menu" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+<div><h1>Super Admin Centre</h1><p>Restricted controls for administrator accounts and parish admission capacity.</p></div>
+<div class="admin-profile"><img src="../assets/images/admin.png" alt=""><div><strong id="adminName">Admin</strong><small id="adminRole">Super Administrator</small></div></div>
+<button id="logoutBtn" class="btn btn-outline btn-sm" type="button"><i class="fa-solid fa-right-from-bracket"></i> Log out</button>
+</header>
+
+<section class="sa-grid">
+<div class="sa-card">
+<h2><i class="fa-solid fa-user-plus"></i> Create Administrator</h2>
+<p class="sa-muted">Create staff accounts and assign only the access level they need.</p>
+<form id="createAdminForm" class="sa-form">
+<div><label for="newAdminName">Full name</label><input id="newAdminName" required minlength="2" maxlength="120"></div>
+<div><label for="adminEmail">Email</label><input id="adminEmail" type="email" required></div>
+<div><label for="adminPhone">Phone number</label><input id="adminPhone" type="tel" minlength="9" value="0700000000" required></div>
+<div><label for="newAdminRole">Role</label><select id="newAdminRole" required>
+<option value="ADMIN">General Administrator</option>
+<option value="FINANCE_ADMIN">Finance Officer</option>
+<option value="ADMISSIONS_ADMIN">Admissions Officer</option>
+<option value="SPORTS_ADMIN">Sports Coordinator</option>
+<option value="GALLERY_ADMIN">Media Officer</option>
+<option value="SUPER_ADMIN">Super Administrator</option>
+</select></div>
+<div class="sa-actions"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-user-plus"></i> Create account</button></div>
+</form>
+<p class="sa-muted">The account holder can set their password using Forgot password on the login page.</p>
+</div>
+
+<div class="sa-card">
+<h2><i class="fa-solid fa-ticket"></i> Parish Admission Slots</h2>
+<p class="sa-muted">Add capacity to a parish. Existing used slots are retained and each successful admission consumes one slot.</p>
+<form id="addSlotsForm" class="sa-form">
+<div><label for="slotParish">Parish</label><select id="slotParish" required><option value="">Loading parishes…</option></select></div>
+<div><label for="extraSlots">Additional slots</label><input id="extraSlots" type="number" min="1" max="100000" step="1" value="10" required></div>
+<div class="sa-actions"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Add slots</button></div>
+</form>
+<div id="slotNotice" class="sa-notice sa-muted" aria-live="polite">Loading parish capacity…</div>
+</div>
+</section>
+
+<section class="sa-card" style="margin-top:18px">
+<h2><i class="fa-solid fa-users-gear"></i> Current Administrator Accounts</h2>
+<div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="adminTableBody"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+</section>
+
+<section class="sa-card" style="margin-top:18px">
+<h2><i class="fa-solid fa-chart-pie"></i> Parish Capacity Summary</h2>
+<div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>Parish</th><th>Slots</th><th>Used</th><th>Remaining</th></tr></thead><tbody id="slotsSummary"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+<script type="module" src="../assets/js/super-admin.js"></script>
+<script src="../assets/js/admin-nav.js"></script>
+<script src="../assets/js/app-shell.js"></script>
+</body></html>

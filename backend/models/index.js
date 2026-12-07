@@ -47,6 +47,7 @@ const User = sequelize.define("User", {
   role: { type: DataTypes.ENUM(...ROLES), allowNull: false, defaultValue: "PARTICIPANT" },
   presbyteryId: { type: DataTypes.INTEGER, allowNull: true },
   parishId: { type: DataTypes.INTEGER, allowNull: true },
+  judgingCategory: { type: DataTypes.STRING(60), allowNull: true },
   churchId: { type: DataTypes.INTEGER, allowNull: true },
   // Free-text church structure for participants registering from another presbytery.
   otherPresbyteryName: { type: DataTypes.STRING(120), allowNull: true },

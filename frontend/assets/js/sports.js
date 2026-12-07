@@ -53,6 +53,12 @@ function wireTabs() {
       document.querySelectorAll(".sports-section").forEach((s) => s.classList.remove("active-section"));
       const target = document.getElementById(`${btn.dataset.tab}Tab`);
       if (target) target.classList.add("active-section");
+      // Refresh competition-specific panels when their tab is opened.
+      // This prevents the master Fixtures view from being the only panel
+      // that ever receives the current database response.
+      if (btn.dataset.tab === "football" || btn.dataset.tab === "volleyball" || btn.dataset.tab === "fixtures") {
+        loadEvents();
+      }
     });
   });
 }
@@ -476,8 +482,9 @@ function renderFixturesTable(events) {
   const matchesQuery = (e) => !query || [e.category, e.name, e.teamHome, e.teamAway, e.venue, e.status, e.group, e.round]
     .filter(Boolean).join(" ").toLocaleLowerCase().includes(query);
   const visibleEvents = events.filter(matchesQuery);
-  const footballEvents = visibleEvents.filter((e) => String(e.category).toLowerCase() === "football");
-  const volleyballEvents = visibleEvents.filter((e) => String(e.category).toLowerCase() === "volleyball");
+  const categoryKey = (event) => String(event.category || "").trim().toLocaleLowerCase();
+  const footballEvents = visibleEvents.filter((e) => categoryKey(e).includes("football"));
+  const volleyballEvents = visibleEvents.filter((e) => categoryKey(e).includes("volleyball"));
 
   // Render the master timeline and each competition table independently.
   // Previously the first existing table (masterTimeline) was selected and

@@ -55,7 +55,7 @@ async function loadPerformances() {
     const data = await apiFetch("/judging/performances");
     performances = data.performances;
     criteriaByCategory = data.criteria;
-    if (data.assignment?.category) { $("jfCategory").innerHTML = `<option value="${data.assignment.category}">${data.assignment.category}</option>`; $("jfCategory").disabled = true; $("judgesSubtitle").textContent = `Assigned to ${data.assignment.category} — ${data.assignment.parish}. Access to the other competition is restricted.`; }
+    if (data.assignment?.category) { $("jfCategory").innerHTML = `<option value="${data.assignment.category}">${data.assignment.category}</option>`; $("jfCategory").disabled = true; $("judgesSubtitle").textContent = `Assigned to ${data.assignment.category}. You can adjudicate this competition across all parishes; the other competition is restricted.`; }
     maxMark = data.max || 10;
     const days = [...new Set(performances.map((p) => p.date))];
     $("jfDay").innerHTML = '<option value="">All days</option>' + days.map((d) => `<option value="${d}">${escapeHtml(dayLabel(d))}</option>`).join("");

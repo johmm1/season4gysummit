@@ -515,12 +515,12 @@ TAB CONTENT STARTS BELOW
       <div class="form-group"><label for="liveMatchSelect">Football fixture</label><select id="liveMatchSelect"><option value="">Loading fixtures…</option></select></div>
       <div class="form-group"><label>Match</label><strong id="liveMatchTeams">Select a fixture to begin.</strong><small id="liveMatchStatus">—</small></div>
     </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;background:#102d4e;color:#fff;border-radius:16px;margin:16px 0;">
+    <div id="liveClockPanel" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;background:#102d4e;color:#fff;border-radius:16px;margin:16px 0;">
       <span id="liveClockPeriod" style="font-weight:600;opacity:.85">First half</span>
       <strong id="liveClockDisplay" style="font-size:clamp(3rem,10vw,5rem);font-variant-numeric:tabular-nums;line-height:1.1">25:00</strong>
       <span id="liveClockState" style="letter-spacing:.12em;font-size:.8rem">READY</span>
     </div>
-    <div class="composer-actions" style="display:flex;flex-wrap:wrap;gap:8px;">
+    <div id="liveClockControls" class="composer-actions" style="display:flex;flex-wrap:wrap;gap:8px;">
       <button class="btn btn-primary" id="liveClockStart" type="button">Start first half</button>
       <button class="btn btn-outline" id="liveClockPause" type="button">Pause</button>
       <button class="btn btn-outline" id="liveHalfTime" type="button">End first half</button>
@@ -532,7 +532,7 @@ TAB CONTENT STARTS BELOW
       <div class="form-group"><label for="liveAddedMinutes">Added time (minutes)</label><input type="number" id="liveAddedMinutes" min="1" max="30" placeholder="e.g. 3"><small>Pause the clock, enter added minutes, then click Add time.</small></div>
       <div class="form-group" style="justify-content:end;"><label>&nbsp;</label><button class="btn btn-outline" id="liveAddTime" type="button">Add time to current half</button></div>
     </div>
-    <div class="panel-header" style="margin-top:22px;"><h3>Live score</h3><span>Save after each goal or correction</span></div>
+    <div class="panel-header" style="margin-top:22px;"><h3>Live score</h3><span>Football goals or volleyball points/sets — save after each update</span></div>
     <div class="form-grid">
       <div class="form-group"><label>Home goals</label><input type="number" min="0" step="1" id="liveScoreHome" value="0"></div>
       <div class="form-group"><label>Away goals</label><input type="number" min="0" step="1" id="liveScoreAway" value="0"></div>

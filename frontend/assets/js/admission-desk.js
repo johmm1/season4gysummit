@@ -33,9 +33,7 @@ async function loadStats() {
   try {
     const s = await apiFetch("/admission/summary");
     $("statRegistered").textContent = s.registered;
-    $("statPaid").textContent = s.paid;
     $("statAdmitted").textContent = s.admitted;
-    $("statCollected").textContent = formatKes(s.collected);
   } catch (err) { /* totals are a convenience; never block the desk */ }
 }
 
@@ -143,17 +141,7 @@ function renderPerson(p) {
     ${slotMeter(p.slots, p.parish?.name)}
     ${alerts.length ? `<div class="alert-box"><b><i class="fa-solid fa-triangle-exclamation"></i> Health &amp; care notes</b>${alerts.map(escapeHtml).join("<br>")}</div>` : ""}
 
-    <div class="step ${p.paid ? "done" : ""}">
-      <div class="step-num">${p.paid ? "✓" : "1"}</div>
-      <div>
-        <h3>Payment</h3>
-        ${p.paid
-          ? `<p>Paid ${formatKes(p.amountPaid ?? p.amountDue)}${p.paidAt ? " on " + new Date(p.paidAt).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" }) : ""}.</p>
-             ${p.admitted ? "" : '<div class="step-actions"><button class="desk-btn ghost small" id="undoPaid" type="button">Undo payment</button></div>'}`
-          : `<p>Confirm the participant has paid ${formatKes(p.amountDue || 2200)} at the desk. Parish capacity will be checked when admitting them.</p>
-             <div class="step-actions"><button class="desk-btn success" id="markPaid" type="button"><i class="fa-solid fa-circle-check"></i> Mark as paid</button></div>`}
-      </div>
-    </div>
+    <div class="step ${p.paid ? "done" : ""}"><div class="step-num">${p.paid ? "✓" : "!"}</div><div><h3>Payment status (read-only)</h3><p>${p.paid ? "Payment confirmed: " + formatKes(p.amountPaid ?? p.amountDue) : "Payment has not yet been confirmed by Finance."}</p></div></div>
 
     <div class="step ${p.dormitory ? "done" : ""}">
       <div class="step-num">${p.dormitory ? "✓" : "2"}</div>
@@ -175,7 +163,7 @@ function renderPerson(p) {
         <h3>Admission</h3>
         ${p.admitted
           ? `<p>Admitted${p.admittedAt ? " at " + new Date(p.admittedAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }) : ""}.</p>`
-          : `<p>${p.paid ? "Everything is ready — admit the participant." : "Mark the participant as paid first."}</p>
+          : `<p>${p.paid ? "Payment is confirmed. Complete check-in." : "Finance must confirm payment before admission."}</p>
              <div class="step-actions"><button class="desk-btn primary" id="admitBtn" type="button" ${p.paid ? "" : "disabled"}><i class="fa-solid fa-door-open"></i> Admit</button></div>`}
       </div>
     </div>`;

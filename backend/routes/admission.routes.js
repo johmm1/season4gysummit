@@ -340,7 +340,7 @@ router.get("/codes", ...staff, asyncHandler(async (_req, res) => {
     return { parishId: p.id, parish: p.name, codes: allocation ? 1 : 0, total, used, remaining: Math.max(0, total - used) };
   }));
   res.json({
-    items: codes.map((c) => {
+    items: allocations.map((c) => {
       const isParishAllocation = c.code.startsWith("SYS-PARISH-SLOT-");
       const parishSummary = isParishAllocation ? summary.find((p) => normParish(p.parish) === normParish(c.parish)) : null;
       return {
@@ -392,6 +392,30 @@ router.post("/codes", ...moneyStaff, asyncHandler(async (req, res) => {
   });
   await logAction(req.auth.userId, "ADMISSION_SET_CODES", "bankReference", null, { created, updated });
   res.status(201).json({ created, updated });
+}));
+
+router.post("/codes/add-capacity", ...moneyStaff, asyncHandler(async (req, res) => {
+  const { parishId, additionalSlots } = z.object({
+    parishId: z.coerce.number().int().positive(),
+    additionalSlots: z.coerce.number().int().min(1).max(100000),
+  }).parse(req.body || {});
+  await sequelize.transaction(async (t) => {
+    const parish = await Parish.findByPk(parishId, { transaction: t, lock: t.LOCK.UPDATE });
+    if (!parish) throw new ApiError(404, "Parish not found.");
+    const code = `SYS-PARISH-SLOT-${parish.id}`;
+    const allocation = await GroupBankReference.findOne({ where: { code }, transaction: t, lock: t.LOCK.UPDATE });
+    if (allocation) {
+      await allocation.update({
+        totalSlots: Number(allocation.totalSlots || 0) + additionalSlots,
+        isActive: true,
+        parish: parish.name,
+      }, { transaction: t });
+    } else {
+      await GroupBankReference.create({ code, parish: parish.name, totalSlots: additionalSlots, usedSlots: 0, isActive: true }, { transaction: t });
+    }
+  });
+  await logAction(req.auth.userId, "ADMISSION_ADD_PARISH_CAPACITY", "parish", String(parishId), { additionalSlots });
+  res.status(201).json({ ok: true, added: additionalSlots });
 }));
 
 router.patch("/codes/:id", ...moneyStaff, asyncHandler(async (req, res) => {

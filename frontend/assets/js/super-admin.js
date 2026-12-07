@@ -13,8 +13,12 @@ const $ = (id) => document.getElementById(id);
 $("adminName").textContent = admin.fullName || "Super Admin";
 $("adminRole").textContent = "SUPER ADMIN";
 
+// Wire controls before any network request so the criteria buttons remain responsive even if another panel is slow.
+$("createJudgeForm").addEventListener("submit", createJudge);
+$("saveJudgingCriteria").addEventListener("click", saveJudgingCriteria);
+$("addDanceCriterion").addEventListener("click", (event) => { event.preventDefault(); addCriterionRow("Dance"); });
+$("addFolkCriterion").addEventListener("click", (event) => { event.preventDefault(); addCriterionRow("Folk Song"); });
 await Promise.all([loadAdmins(), loadParishSlots(), loadJudges(), loadJudgingCriteria()]);
-$("createJudgeForm").addEventListener("submit", createJudge); $("saveJudgingCriteria").addEventListener("click", saveJudgingCriteria); $("addDanceCriterion").addEventListener("click", () => addCriterionRow("Dance")); $("addFolkCriterion").addEventListener("click", () => addCriterionRow("Folk Song"));
 
 $("createAdminForm").addEventListener("submit", async (event) => {
   event.preventDefault();

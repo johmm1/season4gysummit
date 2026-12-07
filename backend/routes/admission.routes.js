@@ -21,7 +21,7 @@ const { rankByName } = require("../services/nameSearch");
 
 const router = Router();
 const staff = [requireAuth, requireRole(...ADMIN_ROLES)];
-const moneyStaff = [requireAuth, requireRole("SUPER_ADMIN", "ADMIN", "FINANCE_ADMIN", "ADMISSIONS_ADMIN")];
+const moneyStaff = [requireAuth, requireRole("SUPER_ADMIN", "ADMIN", "FINANCE_ADMIN")];
 const FALLBACK_PRICE = parseInt(process.env.TICKET_PRICE || "2200", 10);
 
 // ---------------------------------------------------------------------

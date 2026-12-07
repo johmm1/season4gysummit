@@ -489,6 +489,8 @@ Standings
 
 </button>
 
+
+<button class="sports-tab" data-tab="livecontrol"><i class="fa-solid fa-stopwatch"></i> Live Match Control</button>
 <button class="sports-tab"
 data-tab="reports">
 
@@ -504,7 +506,41 @@ Reports
 TAB CONTENT STARTS BELOW
 ====================================================== -->
 
-<div id="sportsContent"><!-- ======================================================
+<div id="sportsContent">
+<section id="livecontrolTab" class="sports-section">
+  <div class="dashboard-panel">
+    <div class="panel-header"><h2><i class="fa-solid fa-stopwatch"></i> Live Match Control</h2><button class="btn btn-outline" id="liveMatchRefresh" type="button"><i class="fa-solid fa-rotate"></i> Refresh fixtures</button></div>
+    <p>Select an existing Y-Summit football fixture. The match clock is saved on the server and continues accurately after a refresh or device change.</p>
+    <div class="form-grid">
+      <div class="form-group"><label for="liveMatchSelect">Football fixture</label><select id="liveMatchSelect"><option value="">Loading fixtures…</option></select></div>
+      <div class="form-group"><label>Match</label><strong id="liveMatchTeams">Select a fixture to begin.</strong><small id="liveMatchStatus">—</small></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 12px;background:#102d4e;color:#fff;border-radius:16px;margin:16px 0;">
+      <span id="liveClockPeriod" style="font-weight:600;opacity:.85">First half</span>
+      <strong id="liveClockDisplay" style="font-size:clamp(3rem,10vw,5rem);font-variant-numeric:tabular-nums;line-height:1.1">25:00</strong>
+      <span id="liveClockState" style="letter-spacing:.12em;font-size:.8rem">READY</span>
+    </div>
+    <div class="composer-actions" style="display:flex;flex-wrap:wrap;gap:8px;">
+      <button class="btn btn-primary" id="liveClockStart" type="button">Start first half</button>
+      <button class="btn btn-outline" id="liveClockPause" type="button">Pause</button>
+      <button class="btn btn-outline" id="liveHalfTime" type="button">End first half</button>
+      <button class="btn btn-primary" id="liveSecondHalf" type="button">Start second half</button>
+      <button class="btn btn-outline" id="liveFullTime" type="button">Full-time</button>
+      <button class="btn btn-outline" id="liveResetClock" type="button">Reset clock</button>
+    </div>
+    <div class="form-grid" style="margin-top:18px;">
+      <div class="form-group"><label for="liveAddedMinutes">Added time (minutes)</label><input type="number" id="liveAddedMinutes" min="1" max="30" placeholder="e.g. 3"><small>Pause the clock, enter added minutes, then click Add time.</small></div>
+      <div class="form-group" style="justify-content:end;"><label>&nbsp;</label><button class="btn btn-outline" id="liveAddTime" type="button">Add time to current half</button></div>
+    </div>
+    <div class="panel-header" style="margin-top:22px;"><h3>Live score</h3><span>Save after each goal or correction</span></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Home goals</label><input type="number" min="0" step="1" id="liveScoreHome" value="0"></div>
+      <div class="form-group"><label>Away goals</label><input type="number" min="0" step="1" id="liveScoreAway" value="0"></div>
+    </div>
+    <button class="btn btn-primary" id="liveSaveScore" type="button"><i class="fa-solid fa-floppy-disk"></i> Save live score</button>
+  </div>
+</section>
+<!-- ======================================================
 TEAM REGISTRATION CENTRE
 ====================================================== -->
 

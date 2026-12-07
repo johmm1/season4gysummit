@@ -11,6 +11,7 @@ import { requireAdminSession, wireLogoutButton } from "./auth.js";
 import { apiFetch, showError, showSuccess, formatDateTime, escapeHtml, $ } from "./utils.js";
 import { initFixturePlanner } from "./fixture-planner.js";
 import { loadPageSettings, wireSettingsForms, wireSettingsFileUploads } from "./settingsHelpers.js";
+import { initLiveMatchControl } from "./live-match-control.js";
 
 const SPORTS_FORMS = ["generalSportsForm", "footballRulesForm", "volleyballRulesForm", "danceCompetitionForm", "danceScoringForm"];
 
@@ -28,6 +29,7 @@ if (admin) {
   initFixturePlanner({ onSaved: async () => { await loadEvents(); await loadTeamsOverview($("teamsOverviewFilter")?.value); } });
   await initTeamRosters();
   wireTabs();
+  await initLiveMatchControl();
   wireEditFixtureModal();
   wireReportExports();
   await loadPageSettings(SPORTS_FORMS);

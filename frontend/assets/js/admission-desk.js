@@ -168,17 +168,6 @@ function renderPerson(p) {
       </div>
     </div>`;
 
-  $("markPaid")?.addEventListener("click", () => {
-    act(`/admission/${p.id}/mark-paid`, {}, "Marked as paid.");
-  });
-  $("markPaidOverride")?.addEventListener("click", () => {
-    if (confirm(`Take payment for ${p.fullName} without using a bank reference slot? This is recorded.`)) {
-      act(`/admission/${p.id}/mark-paid`, { allowWithoutCode: true }, "Marked as paid (no slot used).");
-    }
-  });
-  $("undoPaid")?.addEventListener("click", () => {
-    if (confirm(`Undo payment for ${p.fullName}? Their parish slot will be returned.`)) act(`/admission/${p.id}/undo-paid`, {}, "Payment undone.");
-  });
   $("assignDorm")?.addEventListener("click", () => {
     const v = $("dormSelect").value;
     act(`/admission/${p.id}/dormitory`, { dormitoryId: v ? Number(v) : null }, v ? "Dormitory assigned." : "Dormitory cleared.");

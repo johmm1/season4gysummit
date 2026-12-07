@@ -24,6 +24,11 @@ const admin = await requireAdminSession();
 if (admin) {
   wireLogoutButton();
   await loadEvents();
+  // Re-read fixtures from the database while the admin Sports page is open.
+  window.setInterval(() => loadEvents(), 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) loadEvents();
+  });
   wireFixtureForm();
   $("sportsSearch")?.addEventListener("input", () => renderFixturesTable(allEventsCache));
   initFixturePlanner({ onSaved: async () => { await loadEvents(); await loadTeamsOverview($("teamsOverviewFilter")?.value); } });

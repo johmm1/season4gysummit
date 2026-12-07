@@ -40,7 +40,8 @@ export async function initLiveMatchControl() {
 
 async function loadFixtures() {
   try {
-    const { events } = await apiFetch("/sports?category=Football");
+    const { events: allEvents } = await apiFetch("/sports");
+    const events = allEvents.filter(e => ["Football", "Volleyball"].includes(e.category));
     const select = $("liveMatchSelect");
     if (!select) return;
     const previous = selectedId || select.value;
@@ -61,18 +62,32 @@ async function loadFixtures() {
 async function loadSelected() {
   if (!selectedId) return;
   try {
-    const { clock, event } = await apiFetch(`/sports-clock/${selectedId}`);
-    clockState = clock;
+    const { events } = await apiFetch("/sports");
+    const event = events.find(e => e.id === selectedId);
+    if (!event) throw new Error("Fixture not found.");
+    const football = event.category === "Football";
+    $("liveClockPanel").style.display = football ? "" : "none";
+    $("liveClockControls").style.display = football ? "" : "none";
+    if (football) {
+      const { clock } = await apiFetch(`/sports-clock/${selectedId}`);
+      clockState = clock;
+    } else {
+      clockState = null;
+      $("liveClockDisplay").textContent = "—";
+      $("liveClockPeriod").textContent = "Volleyball is score-based";
+      $("liveClockState").textContent = "NO MATCH TIMER";
+    }
     $("liveMatchTeams").textContent = `${event.teamHome || "Home"}  vs  ${event.teamAway || "Away"}`;
     $("liveScoreHome").value = event.scoreHome ?? 0;
     $("liveScoreAway").value = event.scoreAway ?? 0;
     $("liveMatchStatus").textContent = event.status;
-    renderClock();
-  } catch (err) { showError(err.message || "Could not load match clock."); }
+    if (football) renderClock();
+  } catch (err) { showError(err.message || "Could not load match details."); }
 }
 
 async function clockAction(action, minutes) {
   if (!selectedId) return showError("Select a fixture first.");
+  if (!clockState) return showError("The match timer is only available for football.");
   try {
     const result = await apiFetch(`/sports-clock/${selectedId}`, { method: "PATCH", body: { action, ...(minutes ? { minutes } : {}) } });
     clockState = result.clock;

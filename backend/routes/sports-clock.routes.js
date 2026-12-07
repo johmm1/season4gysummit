@@ -50,7 +50,7 @@ router.patch("/:id", requireAuth, requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_AD
     state = { period: "FIRST_HALF", remainingMs: HALF_MS, addedMinutes: 0, runningSince: null, phase: "READY" };
     await event.update({ status: "SCHEDULED" });
   } else if (action === "START") {
-    if (state.phase === "FULL_TIME" || state.period !== "FIRST_HALF" || state.phase === "RUNNING") throw new ApiError(409, "First half cannot be started in the current match state.");
+    if (state.period !== "FIRST_HALF" || !["READY", "PAUSED"].includes(state.phase) || state.remainingMs <= 0) throw new ApiError(409, "First half cannot be started in the current match state.");
     state.runningSince = now; state.phase = "RUNNING";
     await event.update({ status: "ONGOING" });
   } else if (action === "PAUSE") {

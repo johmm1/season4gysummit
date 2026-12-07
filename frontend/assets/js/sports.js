@@ -30,6 +30,9 @@ if (admin) {
   await initTeamRosters();
   wireTabs();
   await initLiveMatchControl();
+  await loadSportsDashboardStats();
+  // Keep the summary cards current while the Sports Centre remains open.
+  window.setInterval(loadSportsDashboardStats, 30000);
   wireEditFixtureModal();
   wireReportExports();
   await loadPageSettings(SPORTS_FORMS);
@@ -805,3 +808,53 @@ function wireReportExports() {
   $("exportPrayerTemplate")?.addEventListener("click", exportPrayerListTemplate);
 }
 
+
+
+/* ==========================================================
+   LIVE SPORTS DASHBOARD SUMMARY
+   Pull the real team rosters and fixture records from the API.
+   These cards previously retained their HTML defaults (zero).
+   ========================================================== */
+async function loadSportsDashboardStats() {
+  try {
+    const [{ teams }, { events }] = await Promise.all([
+      apiFetch("/sports/teams"),
+      apiFetch("/sports"),
+    ]);
+
+    const categories = {
+      footballTeams: "Football",
+      volleyballTeams: "Volleyball",
+      danceTeams: "Dance",
+    };
+    for (const [elementId, category] of Object.entries(categories)) {
+      const element = $(elementId);
+      if (element) element.textContent = teams.filter((team) => team.category === category).length.toLocaleString("en-KE");
+    }
+
+    const registeredPlayers = teams.reduce((total, team) => total + (Number(team.memberCount) || 0), 0);
+    const playersElement = $("registeredPlayers");
+    if (playersElement) playersElement.textContent = registeredPlayers.toLocaleString("en-KE");
+
+    const now = new Date();
+    const localDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(now);
+    const todaysFixtures = events.filter((event) => {
+      if (!event.startsAt) return false;
+      const eventDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+      }).format(new Date(event.startsAt));
+      return eventDate === localDate;
+    }).length;
+    const fixturesElement = $("todaysFixtures");
+    if (fixturesElement) fixturesElement.textContent = todaysFixtures.toLocaleString("en-KE");
+
+    const completedMatches = events.filter((event) => event.status === "COMPLETED").length;
+    const completedElement = $("completedMatches");
+    if (completedElement) completedElement.textContent = completedMatches.toLocaleString("en-KE");
+  } catch (err) {
+    console.error("Sports dashboard summary could not refresh:", err);
+    // Keep the last successfully loaded values visible during a temporary API issue.
+  }
+}

@@ -22,6 +22,7 @@ const { rankByName } = require("../services/nameSearch");
 const router = Router();
 const staff = [requireAuth, requireRole(...ADMIN_ROLES)];
 const moneyStaff = [requireAuth, requireRole("SUPER_ADMIN", "ADMIN", "FINANCE_ADMIN")];
+const superAdminOnly = [requireAuth, requireRole("SUPER_ADMIN")];
 const FALLBACK_PRICE = parseInt(process.env.TICKET_PRICE || "2200", 10);
 
 // ---------------------------------------------------------------------
@@ -359,7 +360,7 @@ router.get("/codes", ...staff, asyncHandler(async (_req, res) => {
 
 // Add or update codes in bulk: [{ code, parish, totalSlots }]. A code that
 // already exists has its parish and slots updated (used slots are kept).
-router.post("/codes", ...moneyStaff, asyncHandler(async (req, res) => {
+router.post("/codes", ...superAdminOnly, asyncHandler(async (req, res) => {
   const { items } = z.object({
     items: z.array(z.object({
       code: z.string().trim().min(2).max(40),
@@ -394,7 +395,7 @@ router.post("/codes", ...moneyStaff, asyncHandler(async (req, res) => {
   res.status(201).json({ created, updated });
 }));
 
-router.post("/codes/add-capacity", ...moneyStaff, asyncHandler(async (req, res) => {
+router.post("/codes/add-capacity", ...superAdminOnly, asyncHandler(async (req, res) => {
   const { parishId, additionalSlots } = z.object({
     parishId: z.coerce.number().int().positive(),
     additionalSlots: z.coerce.number().int().min(1).max(100000),
@@ -418,7 +419,7 @@ router.post("/codes/add-capacity", ...moneyStaff, asyncHandler(async (req, res) 
   res.status(201).json({ ok: true, added: additionalSlots });
 }));
 
-router.patch("/codes/:id", ...moneyStaff, asyncHandler(async (req, res) => {
+router.patch("/codes/:id", ...superAdminOnly, asyncHandler(async (req, res) => {
   const body = z.object({
     totalSlots: z.coerce.number().int().min(0).max(100000).optional(),
     isActive: z.boolean().optional(),
@@ -443,7 +444,7 @@ router.patch("/codes/:id", ...moneyStaff, asyncHandler(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.delete("/codes/:id", ...moneyStaff, asyncHandler(async (req, res) => {
+router.delete("/codes/:id", ...superAdminOnly, asyncHandler(async (req, res) => {
   const code = await GroupBankReference.findByPk(req.params.id);
   if (!code) throw new ApiError(404, "Code not found.");
   const inUse = await Registration.count({ where: { bankReferenceId: code.id } });

@@ -5,7 +5,7 @@
 // Users.email. It never deletes data, so
 // it is safe on every boot and on a production database that already has
 // data. This means a deploy no longer needs a manual `npm run db:sync`.
-const { sequelize, Dormitory, GroupBankReference, Report, Registration, User, GalleryItem } = require("../models");
+const { sequelize, Dormitory, GroupBankReference, Report, Registration, User, GalleryItem, FinanceEntry } = require("../models");
 
 async function addColumnIfMissing(model, column, definition) {
   const qi = sequelize.getQueryInterface();
@@ -78,7 +78,7 @@ async function ensureSchema() {
     // Create-if-missing only; never alters existing tables.
     await Dormitory.sync();
     await GroupBankReference.sync();
-    await Report.sync();
+    await Report.sync();\n    await FinanceEntry.sync();
 
     await addColumnIfMissing(Registration, "paidAt", { type: DataTypes.DATE, allowNull: true });
     await addColumnIfMissing(Registration, "amountPaid", { type: DataTypes.INTEGER, allowNull: true });

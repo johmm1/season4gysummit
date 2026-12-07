@@ -16,7 +16,7 @@ const { Router } = require("express");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const { Op } = require("sequelize");
-const { SportsEvent, JudgeScore, DanceScore, User } = require("../models");
+const { SportsEvent, JudgeScore, DanceScore, User, Parish, SportsTeam, SystemSetting } = require("../models");
 const judging = require("../services/judgingService");
 const planner = require("../services/fixturePlanner");
 const { requireAuth, requireRole } = require("../middleware/auth");
@@ -27,6 +27,11 @@ const { normalizePhone } = require("../services/phoneUtils");
 
 const router = Router();
 const ADMINS = ["SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"];
+const SUPER_ADMINS = ["SUPER_ADMIN"];
+async function configuredCriteria() { const row = await SystemSetting.findByPk("judgingCriteria"); return row?.value || null; }
+async function criteriaFor(category, weights) { return judging.criteriaFor(category, weights, await configuredCriteria()); }
+async function assignedTeamNames(judge) { if (!judge?.parishId) return []; const teams = await SportsTeam.findAll({ where: { parishId: judge.parishId }, attributes: ["name"], raw: true }); return teams.map(t => t.name); }
+async function assertJudgeAssignment(judge,event) { if (!judge || judge.role !== "JUDGE") throw new ApiError(403,"Judge account required."); if (!judge.judgingCategory || event.category !== judge.judgingCategory) throw new ApiError(403,`This account is assigned to ${judge.judgingCategory || "no category"} only.`); if (!(await assignedTeamNames(judge)).includes(event.teamHome)) throw new ApiError(403,"This performance is outside your assigned parish."); }
 
 const categorySchema = z.enum(judging.JUDGED_CATEGORIES);
 
@@ -42,7 +47,7 @@ router.get(
   requireRole("JUDGE", ...ADMINS),
   asyncHandler(async (req, res) => {
     const category = categorySchema.parse(req.query.category);
-    res.json({ category, criteria: judging.criteriaFor(category, await danceWeights()), max: judging.MAX_PER_CRITERION });
+    res.json({ category, criteria: await criteriaFor(category, await danceWeights()), max: judging.MAX_PER_CRITERION });
   })
 );
 
@@ -54,7 +59,8 @@ router.get(
   requireRole("JUDGE", ...ADMINS),
   asyncHandler(async (req, res) => {
     const where = { category: { [Op.in]: judging.JUDGED_CATEGORIES } };
-    if (req.query.category) where.category = categorySchema.parse(req.query.category);
+    if (req.auth.role === "JUDGE") { const judge=req.currentUser; if (!judge.judgingCategory || !judge.parishId) throw new ApiError(403,"Your judging assignment is incomplete. Contact the organisers."); where.category=judge.judgingCategory; const names=await assignedTeamNames(judge); where.teamHome={ [Op.in]: names.length?names:["__NO_ASSIGNED_TEAMS__"] }; }
+    else if (req.query.category) where.category = categorySchema.parse(req.query.category);
 
     const events = await SportsEvent.findAll({
       where,
@@ -62,6 +68,7 @@ router.get(
       order: [["startsAt", "ASC"]],
     });
     const weights = await danceWeights();
+    const custom = await configuredCriteria();
 
     const items = events.map((e) => {
       const { date, time } = planner.splitEat(e.startsAt);
@@ -83,8 +90,9 @@ router.get(
       };
     });
     const criteria = {};
-    for (const c of judging.JUDGED_CATEGORIES) criteria[c] = judging.criteriaFor(c, weights);
-    res.json({ performances: items, criteria, max: judging.MAX_PER_CRITERION });
+    for (const c of judging.JUDGED_CATEGORIES) criteria[c] = judging.criteriaFor(c, weights, custom);
+    let assignment=null; if(req.auth.role==="JUDGE"){const parish=req.currentUser.parishId?await Parish.findByPk(req.currentUser.parishId):null;assignment={category:req.currentUser.judgingCategory||null,parishId:req.currentUser.parishId||null,parish:parish?.name||"Unassigned"};}
+    res.json({ performances: items, criteria, max: judging.MAX_PER_CRITERION, assignment });
   })
 );
 
@@ -100,11 +108,12 @@ router.put(
   asyncHandler(async (req, res) => {
     const event = await SportsEvent.findByPk(req.params.id);
     if (!event || !judging.isJudged(event.category)) throw new ApiError(404, "Performance not found.");
+    await assertJudgeAssignment(req.currentUser,event);
     if (event.status === "COMPLETED") throw new ApiError(409, "This performance is closed — marks can no longer be changed.");
     if (!event.teamHome || /TBD/i.test(event.teamHome)) throw new ApiError(409, "This performance doesn't have a team yet.");
 
     const body = scoreSchema.parse(req.body);
-    const criteria = judging.criteriaFor(event.category, await danceWeights());
+    const criteria = await criteriaFor(event.category, await danceWeights());
     const check = judging.validateMarks(criteria, body.scores);
     if (!check.ok) throw new ApiError(400, check.error);
     const total = judging.computeTotal(criteria, check.scores);
@@ -125,17 +134,18 @@ router.put(
 router.get(
   "/judges",
   requireAuth,
-  requireRole(...ADMINS),
+  requireRole(...SUPER_ADMINS),
   asyncHandler(async (_req, res) => {
     const judges = await User.findAll({
       where: { role: "JUDGE" },
-      attributes: ["id", "fullName", "email", "phone", "isActive", "createdAt"],
+      attributes: ["id", "fullName", "email", "phone", "parishId", "judgingCategory", "isActive", "createdAt"],
+      include: [{ model: Parish, attributes: ["name"] }],
       order: [["fullName", "ASC"]],
     });
     const counts = await JudgeScore.findAll({ attributes: ["judgeId"], raw: true });
     const byJudge = {};
     for (const c of counts) byJudge[c.judgeId] = (byJudge[c.judgeId] || 0) + 1;
-    res.json({ judges: judges.map((j) => ({ ...j.toJSON(), marked: byJudge[j.id] || 0 })) });
+    res.json({ judges: judges.map((j) => ({ ...j.toJSON(), parishName: j.Parish?.name || "", marked: byJudge[j.id] || 0 })) });
   })
 );
 
@@ -144,14 +154,17 @@ const createJudgeSchema = z.object({
   email: z.string().email(),
   phone: z.string().min(9).max(20),
   password: z.string().min(8).max(100),
+  parishId: z.coerce.number().int().positive(),
+  category: categorySchema,
 });
 
 router.post(
   "/judges",
   requireAuth,
-  requireRole(...ADMINS),
+  requireRole(...SUPER_ADMINS),
   asyncHandler(async (req, res) => {
     const body = createJudgeSchema.parse(req.body);
+    if (!(await Parish.findByPk(body.parishId))) throw new ApiError(400,"Choose a valid parish.");
     const email = body.email.toLowerCase();
     const phone = normalizePhone(body.phone);
     if (await User.findOne({ where: { phone } })) throw new ApiError(409, "An account with this phone number already exists.");
@@ -160,7 +173,7 @@ router.post(
       email,
       phone,
       passwordHash: await bcrypt.hash(body.password, 12),
-      role: "JUDGE",
+      role: "JUDGE", parishId: body.parishId, judgingCategory: body.category,
     });
     await logAction(req.auth.userId, "JUDGE_CREATED", "sports", judge.id, { email });
     res.status(201).json({ judge: { id: judge.id, fullName: judge.fullName, email: judge.email, phone: judge.phone } });
@@ -170,18 +183,22 @@ router.post(
 const patchJudgeSchema = z.object({
   password: z.string().min(8).max(100).optional(),
   isActive: z.boolean().optional(),
+  parishId: z.coerce.number().int().positive().optional(),
+  category: categorySchema.optional(),
 });
 
 router.patch(
   "/judges/:id",
   requireAuth,
-  requireRole(...ADMINS),
+  requireRole(...SUPER_ADMINS),
   asyncHandler(async (req, res) => {
     const judge = await User.findOne({ where: { id: req.params.id, role: "JUDGE" } });
     if (!judge) throw new ApiError(404, "Judge not found.");
     const body = patchJudgeSchema.parse(req.body);
     if (body.password) judge.passwordHash = await bcrypt.hash(body.password, 12);
     if (body.isActive !== undefined) judge.isActive = body.isActive;
+    if (body.parishId !== undefined) { if (!(await Parish.findByPk(body.parishId))) throw new ApiError(400,"Choose a valid parish."); judge.parishId=body.parishId; }
+    if (body.category !== undefined) judge.judgingCategory=body.category;
     await judge.save();
     await logAction(req.auth.userId, "JUDGE_UPDATED", "sports", judge.id, { passwordReset: Boolean(body.password), isActive: body.isActive });
     res.json({ updated: true });
@@ -204,7 +221,7 @@ router.get(
     res.json({
       team: event.teamHome,
       category: event.category,
-      criteria: judging.criteriaFor(event.category, weights),
+      criteria: await criteriaFor(event.category, weights),
       marks: event.judgeScores.map((s) => ({ judge: s.judge?.fullName || "Judge", scores: s.scores, total: Number(s.total), comments: s.comments })),
       average: judging.eventAverage(event, weights),
     });
@@ -232,7 +249,7 @@ router.get(
       order: [["startsAt", "ASC"]],
     });
     const weights = await danceWeights();
-    const activeJudges = await User.count({ where: { role: "JUDGE", isActive: true } });
+    const activeJudges = await User.count({ where: { role: "JUDGE", isActive: true, judgingCategory: category } });
 
     const rows = events
       .filter((e) => e.teamHome && !/TBD/i.test(e.teamHome))
@@ -284,4 +301,6 @@ router.get(
   })
 );
 
+router.get("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(_req,res)=>{const custom=await configuredCriteria(),weights=await danceWeights(),criteria={};for(const category of judging.JUDGED_CATEGORIES)criteria[category]=judging.criteriaFor(category,weights,custom);res.json({criteria,max:judging.MAX_PER_CRITERION});}));
+router.put("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(req,res)=>{const schema=z.object({criteria:z.record(z.array(z.object({key:z.string().min(1).max(40),label:z.string().min(2).max(120),weight:z.number().positive().max(100)})).min(1))});const body=schema.parse(req.body);for(const category of judging.JUDGED_CATEGORIES){const rows=body.criteria[category];if(!rows?.length||Math.abs(rows.reduce((sum,x)=>sum+x.weight,0)-100)>0.0001)throw new ApiError(400,`${category} criteria must add up to exactly 100%.`);if(new Set(rows.map(x=>x.key)).size!==rows.length)throw new ApiError(400,`${category} criteria keys must be unique.`);}await SystemSetting.upsert({key:"judgingCriteria",value:body.criteria});await logAction(req.auth.userId,"JUDGING_CRITERIA_UPDATED","sports",null,{categories:judging.JUDGED_CATEGORIES});res.json({saved:true});}));
 module.exports = router;

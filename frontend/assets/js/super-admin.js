@@ -14,7 +14,7 @@ $("adminName").textContent = admin.fullName || "Super Admin";
 $("adminRole").textContent = "SUPER ADMIN";
 
 await Promise.all([loadAdmins(), loadParishSlots(), loadJudges(), loadJudgingCriteria()]);
-$("createJudgeForm").addEventListener("submit", createJudge); $("saveJudgingCriteria").addEventListener("click", saveJudgingCriteria);
+$("createJudgeForm").addEventListener("submit", createJudge); $("saveJudgingCriteria").addEventListener("click", saveJudgingCriteria); $("addDanceCriterion").addEventListener("click", () => addCriterionRow("Dance")); $("addFolkCriterion").addEventListener("click", () => addCriterionRow("Folk Song"));
 
 $("createAdminForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -99,8 +99,58 @@ async function loadParishSlots() {
   }
 }
 
-async function createJudge(e){e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const body={fullName:$("judgeName").value.trim(),email:$("judgeEmail").value.trim(),phone:$("judgePhone").value.trim(),password:$("judgePassword").value,category:$("judgeCategory").value};try{await apiFetch("/judging/judges",{method:"POST",body});showSuccess("Judge created with parish and competition restrictions.");e.target.reset();await loadJudges();}catch(x){showError(x.message||"Could not create judge.");}finally{if(b)b.disabled=false;}}
+async function createJudge(e){e.preventDefault();const b=e.submitter;if(b)b.disabled=true;const body={fullName:$("judgeName").value.trim(),email:$("judgeEmail").value.trim(),phone:$("judgePhone").value.trim(),password:$("judgePassword").value,category:$("judgeCategory").value};try{await apiFetch("/judging/judges",{method:"POST",body});showSuccess("Judge created and assigned to the selected competition across all parishes.");e.target.reset();await loadJudges();}catch(x){showError(x.message||"Could not create judge.");}finally{if(b)b.disabled=false;}}
 async function loadJudges(){try{const{judges=[]}=await apiFetch("/judging/judges");$("judgeTableBody").innerHTML=judges.map(j=>`<tr data-id="${escapeHtml(j.id)}"><td>${escapeHtml(j.fullName)}<br><small>${escapeHtml(j.email)}</small></td><td>${escapeHtml(j.judgingCategory||"Not assigned")}</td><td>${Number(j.marked||0)}</td><td>${j.isActive?"Active":"Disabled"}</td><td><button class="btn btn-outline btn-sm" data-toggle type="button">${j.isActive?"Disable":"Enable"}</button></td></tr>`).join("")||'<tr><td colspan="5">No judges created yet.</td></tr>';$("judgeTableBody").querySelectorAll("[data-toggle]").forEach(btn=>btn.addEventListener("click",async()=>{const row=btn.closest("tr"),j=judges.find(x=>x.id===row.dataset.id);btn.disabled=true;try{await apiFetch(`/judging/judges/${j.id}`,{method:"PATCH",body:{isActive:!j.isActive}});showSuccess(j.isActive?"Judge disabled.":"Judge enabled.");await loadJudges();}catch(e){showError(e.message||"Could not update judge.");btn.disabled=false;}}));}catch(e){$("judgeTableBody").innerHTML='<tr><td colspan="5">Could not load judges.</td></tr>';}}
-function parseCriteria(v){return v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{const p=line.split("|"),label=(p[0]||"").trim(),weight=Number((p[1]||"").trim());if(p.length!==2||!label||!Number.isFinite(weight)||weight<=0||weight>100)throw Error(`Line ${i+1}: use Criterion name | Weight.`);return{key:label.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,""),label,weight};});}
-async function loadJudgingCriteria(){try{const{criteria={}}=await apiFetch("/judging/config");$("danceCriteria").value=(criteria.Dance||[]).map(c=>`${c.label} | ${c.weight}`).join("\n");$("folkCriteria").value=(criteria["Folk Song"]||[]).map(c=>`${c.label} | ${c.weight}`).join("\n");}catch(e){$("criteriaNotice").textContent=e.message||"Could not load criteria.";}}
-async function saveJudgingCriteria(){const b=$("saveJudgingCriteria");b.disabled=true;try{const criteria={Dance:parseCriteria($("danceCriteria").value),"Folk Song":parseCriteria($("folkCriteria").value)};for(const [cat,rows]of Object.entries(criteria)){const sum=rows.reduce((a,x)=>a+x.weight,0);if(Math.abs(sum-100)>.0001)throw Error(`${cat} criteria total ${sum}%; must be 100%.`);if(new Set(rows.map(x=>x.key)).size!==rows.length)throw Error(`${cat} has duplicate criterion names.`);}await apiFetch("/judging/config",{method:"PUT",body:{criteria}});$("criteriaNotice").textContent="Criteria saved.";showSuccess("Judging criteria saved.");}catch(e){$("criteriaNotice").textContent=e.message||"Could not save criteria.";showError(e.message||"Could not save criteria.");}finally{b.disabled=false;}}
+function addCriterionRow(category, criterion = { label: "", weight: "" }) {
+  const body = $(category === "Dance" ? "danceCriteriaRows" : "folkCriteriaRows");
+  const row = document.createElement("tr");
+  row.innerHTML = `<td><input type="text" class="criterion-label" maxlength="120" placeholder="Enter criterion" value="${escapeHtml(criterion.label || "")}" aria-label="Criterion name"></td><td><input type="number" class="criterion-weight" min="0.01" max="100" step="0.01" placeholder="e.g. 25" value="${criterion.weight ?? ""}" aria-label="Marks allocation percentage"></td><td><button type="button" class="btn btn-outline btn-sm remove-criterion" aria-label="Remove criterion"><i class="fa-solid fa-trash"></i></button></td>`;
+  body.appendChild(row);
+  row.querySelectorAll("input").forEach(input => input.addEventListener("input", () => updateCriteriaTotal(category)));
+  row.querySelector(".remove-criterion").addEventListener("click", () => { row.remove(); updateCriteriaTotal(category); });
+  updateCriteriaTotal(category);
+}
+function updateCriteriaTotal(category) {
+  const body = $(category === "Dance" ? "danceCriteriaRows" : "folkCriteriaRows");
+  const totalEl = $(category === "Dance" ? "danceCriteriaTotal" : "folkCriteriaTotal");
+  const total = [...body.querySelectorAll(".criterion-weight")].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+  totalEl.textContent = `Total: ${Number(total.toFixed(2))}%`;
+  totalEl.style.color = Math.abs(total - 100) < 0.0001 ? "var(--success)" : "var(--danger)";
+}
+function readCriteriaRows(category) {
+  const body = $(category === "Dance" ? "danceCriteriaRows" : "folkCriteriaRows");
+  return [...body.querySelectorAll("tr")].map((row, i) => {
+    const label = row.querySelector(".criterion-label").value.trim();
+    const weight = Number(row.querySelector(".criterion-weight").value);
+    if (!label || !Number.isFinite(weight) || weight <= 0 || weight > 100) throw Error(`${category}, row ${i + 1}: enter a criterion and a percentage above 0 and up to 100.`);
+    return { key: label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), label, weight };
+  });
+}
+async function loadJudgingCriteria() {
+  try {
+    const { criteria = {} } = await apiFetch("/judging/config");
+    for (const category of ["Dance", "Folk Song"]) {
+      const rows = criteria[category] || [];
+      const body = $(category === "Dance" ? "danceCriteriaRows" : "folkCriteriaRows");
+      body.innerHTML = "";
+      (rows.length ? rows : [{ label: "", weight: "" }]).forEach(item => addCriterionRow(category, item));
+      updateCriteriaTotal(category);
+    }
+  } catch (e) { $("criteriaNotice").textContent = e.message || "Could not load criteria."; }
+}
+async function saveJudgingCriteria() {
+  const button = $("saveJudgingCriteria");
+  button.disabled = true;
+  try {
+    const criteria = { Dance: readCriteriaRows("Dance"), "Folk Song": readCriteriaRows("Folk Song") };
+    for (const [category, rows] of Object.entries(criteria)) {
+      const total = rows.reduce((sum, item) => sum + item.weight, 0);
+      if (Math.abs(total - 100) > 0.0001) throw Error(`${category} criteria total ${Number(total.toFixed(2))}%; it must equal 100%.`);
+      if (new Set(rows.map(item => item.key)).size !== rows.length) throw Error(`${category} has duplicate criterion names.`);
+    }
+    await apiFetch("/judging/config", { method: "PUT", body: { criteria } });
+    $("criteriaNotice").textContent = "Criteria saved. Judges will see the updated marking sheet.";
+    showSuccess("Judging criteria saved.");
+  } catch (e) { $("criteriaNotice").textContent = e.message || "Could not save criteria."; showError(e.message || "Could not save criteria."); }
+  finally { button.disabled = false; }
+}

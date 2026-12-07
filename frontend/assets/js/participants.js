@@ -14,48 +14,8 @@ if (admin) {
   await loadParishOptions();
   await loadParticipants();
   wireFilters();
-  wireAdminManagement();
   await loadPageSettings(ACCOUNT_FORMS);
-  wireSettingsForms(["createAdminForm"]); // createAdminForm has its own dedicated handler below
   wireSettingsFileUploads();
-}
-
-function wireAdminManagement() {
-  loadAdmins();
-
-  $("createAdminForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch("/admin/admins", {
-        method: "POST",
-        body: {
-          email: $("adminEmail").value.trim(),
-          fullName: $("newAdminName").value.trim(),
-          phone: $("adminPhone")?.value.trim() || undefined,
-          role: $("newAdminRole").value,
-          temporaryPassword: crypto.randomUUID().slice(0, 12),
-        },
-      });
-      showSuccess("Admin account created. They'll set their password via 'Forgot password' on first login.");
-      e.target.reset();
-      await loadAdmins();
-    } catch (err) {
-      showError(err.message || "Could not create admin account.");
-    }
-  });
-}
-
-async function loadAdmins() {
-  const tbody = $("adminTableBody");
-  if (!tbody) return;
-  try {
-    const { admins } = await apiFetch("/admin/admins");
-    tbody.innerHTML = admins
-      .map((a) => `<tr><td>${escapeHtml(a.fullName)}</td><td>${escapeHtml(a.email)}</td><td>${escapeHtml(a.role)}</td><td>${a.isActive ? "Active" : "Disabled"}</td></tr>`)
-      .join("");
-  } catch (err) {
-    console.error("Could not load admins:", err.message);
-  }
 }
 
 async function loadParishOptions() {

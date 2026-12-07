@@ -313,7 +313,7 @@ router.post("/:userId/admit", ...staff, asyncHandler(async (req, res) => {
     const allocations = await GroupBankReference.findAll({ where: { code: { [Op.like]: "SYS-PARISH-SLOT-" + parish.id }, parish: parish.name, isActive: true }, transaction: t, lock: t.LOCK.UPDATE });
     const totalSlots = allocations.reduce((sum, row) => sum + Number(row.totalSlots || 0), 0);
     const admitted = await Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: parish.id }, attributes: [] }], transaction: t });
-    if (admitted >= totalSlots) throw new ApiError(409, "No admission slots remain for " + parish.name + ". Finance must add more slots before another participant can be admitted.");
+    if (admitted >= totalSlots) throw new ApiError(409, "All paid admission slots for " + parish.name + " have been used up. Add more parish slots before admitting another participant.");
     await Attendance.create({ userId: user.id, type: "CHECK_IN", label: label || "Admission desk", scannedById: req.auth.userId }, { transaction: t });
     await logAction(req.auth.userId, "ADMISSION_ADMIT", "user", user.id, { parishId: parish.id, admittedBefore: admitted, allocatedSlots: totalSlots });
   });
@@ -401,8 +401,18 @@ router.patch("/codes/:id", ...moneyStaff, asyncHandler(async (req, res) => {
   }).parse(req.body || {});
   const code = await GroupBankReference.findByPk(req.params.id);
   if (!code) throw new ApiError(404, "Code not found.");
-  if (body.totalSlots !== undefined && body.totalSlots < code.usedSlots) {
-    throw new ApiError(409, `${code.usedSlots} slot(s) are already used on ${code.code}, so it cannot go below that.`);
+  if (body.totalSlots !== undefined) {
+    let used = Number(code.usedSlots || 0);
+    if (code.code.startsWith("SYS-PARISH-SLOT-")) {
+      const parishId = Number(code.code.slice("SYS-PARISH-SLOT-".length));
+      used = await Attendance.count({
+        where: { type: "CHECK_IN" },
+        include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId }, attributes: [] }],
+      });
+    }
+    if (body.totalSlots < used) {
+      throw new ApiError(409, `${used} slot(s) are already used on ${code.parish}, so capacity cannot go below that.`);
+    }
   }
   await code.update(body);
   await logAction(req.auth.userId, "ADMISSION_UPDATE_CODE", "bankReference", String(code.id), body);

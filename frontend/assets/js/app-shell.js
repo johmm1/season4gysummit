@@ -26,27 +26,20 @@ document.addEventListener("DOMContentLoaded", () => {
  * Ensure Super Admin has a reliable menu entry even on older admin pages
  * whose sidebar is not yet using the shared admin-nav renderer.
  */
-async function ensureSuperAdminMenuLink() {
+function ensureSuperAdminMenuLink() {
   const nav = document.querySelector(".sidebar nav, .sidebar-nav");
-  if (!nav) return;
-  try {
-    const response = await fetch("/api/auth/me", { credentials: "include", cache: "no-store" });
-    if (!response.ok) return;
-    const payload = await response.json();
-    const role = String(payload.user?.role || "").toUpperCase();
-    if (role !== "SUPER_ADMIN") return;
-    if (nav.querySelector('a[href$="super-admin.html"]')) return;
-    const link = document.createElement("a");
-    link.href = "super-admin.html";
-    link.innerHTML = '<i class="fa-solid fa-user-shield"></i> Super Admin';
-    if ((location.pathname.split("/").pop() || "").toLowerCase() === "super-admin.html") {
-      link.classList.add("active");
-      link.setAttribute("aria-current", "page");
-    }
-    nav.appendChild(link);
-  } catch (error) {
-    console.warn("Could not add Super Admin menu link:", error);
+  if (!nav || nav.querySelector('a[href$="super-admin.html"]')) return;
+  // The page itself enforces SUPER_ADMIN access on both frontend and API.
+  // Keep the navigation entry visible even if the profile request/cookie
+  // is delayed or unavailable, so the page can show the correct access notice.
+  const link = document.createElement("a");
+  link.href = "super-admin.html";
+  link.innerHTML = '<i class="fa-solid fa-user-shield"></i> Super Admin';
+  if ((location.pathname.split("/").pop() || "").toLowerCase() === "super-admin.html") {
+    link.classList.add("active");
+    link.setAttribute("aria-current", "page");
   }
+  nav.appendChild(link);
 }
 
 function initSidebarToggle() {

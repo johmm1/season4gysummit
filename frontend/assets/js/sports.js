@@ -473,39 +473,74 @@ async function loadEvents(category) {
 
 function renderFixturesTable(events) {
   const query = ($("sportsSearch")?.value || "").trim().toLocaleLowerCase();
-  const visibleEvents = query ? events.filter((e) => [e.category, e.name, e.teamHome, e.teamAway, e.venue, e.status, e.group, e.round].filter(Boolean).join(" ").toLocaleLowerCase().includes(query)) : events;
-  // masterTimeline is the real Fixtures-tab table (Time | Competition |
-  // Fixture | Venue | Official | Status | Actions). The football/volleyball/
-  // dance tab tables are part of the documented out-of-scope mockup — only
-  // fall back to them if masterTimeline genuinely isn't on the page.
-  const table = $("masterTimeline") || $("fixturesTable") || $("footballFixturesTable") || $("volleyballFixturesTable") || $("danceScheduleTable");
-  if (!table) return;
-  const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
+  const matchesQuery = (e) => !query || [e.category, e.name, e.teamHome, e.teamAway, e.venue, e.status, e.group, e.round]
+    .filter(Boolean).join(" ").toLocaleLowerCase().includes(query);
+  const visibleEvents = events.filter(matchesQuery);
+  const footballEvents = visibleEvents.filter((e) => String(e.category).toLowerCase() === "football");
+  const volleyballEvents = visibleEvents.filter((e) => String(e.category).toLowerCase() === "volleyball");
 
-  if (!visibleEvents.length) {
-    tbody.innerHTML = `<tr><td colspan="7">${query ? "No fixtures match your search." : "No fixtures scheduled yet."}</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = visibleEvents
-    .map(
-      (e) => `
+  // Render the master timeline and each competition table independently.
+  // Previously the first existing table (masterTimeline) was selected and
+  // the function returned after filling it, leaving Football Fixtures empty.
+  const renderMaster = (table) => {
+    if (!table) return;
+    const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
+    if (!visibleEvents.length) {
+      tbody.innerHTML = `<tr><td colspan="7">${query ? "No fixtures match your search." : "No fixtures scheduled yet."}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = visibleEvents.map((e) => `
       <tr data-id="${e.id}">
         <td>${formatDateTime(e.startsAt)}</td>
         <td>${escapeHtml(e.category)}</td>
         <td>${escapeHtml(e.teamHome || "TBD")} vs ${escapeHtml(e.teamAway || "TBD")}</td>
-        <td>${escapeHtml(e.venue)}</td>
+        <td>${escapeHtml(e.venue || "-")}</td>
         <td>${e.scoreHome ?? "-"} : ${e.scoreAway ?? "-"}</td>
-        <td>${escapeHtml(e.status)}</td>
-        <td>
-          <button class="btn btn-sm btn-outline" data-action="edit" data-id="${e.id}">Edit</button>
-        </td>
-      </tr>`
-    )
-    .join("");
+        <td>${escapeHtml(e.status || "SCHEDULED")}</td>
+        <td><button class="btn btn-sm btn-outline" data-action="edit" data-id="${e.id}">Edit</button></td>
+      </tr>`).join("");
+    wireEditButtons(tbody, visibleEvents);
+  };
 
+  const renderCompetition = (table, fixtures) => {
+    if (!table) return;
+    const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
+    if (!fixtures.length) {
+      tbody.innerHTML = `<tr><td colspan="9">${query ? "No fixtures match your search." : "No ${table.id.startsWith("football") ? "football" : "volleyball"} fixtures found in the database."}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = fixtures.map((e) => `
+      <tr data-id="${e.id}">
+        <td>${e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE") : "-"}</td>
+        <td>${e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }) : "-"}</td>
+        <td>${escapeHtml(e.teamHome || "TBD")}</td>
+        <td>${e.scoreHome ?? "-"} : ${e.scoreAway ?? "-"}</td>
+        <td>${escapeHtml(e.teamAway || "TBD")}</td>
+        <td>${escapeHtml(e.venue || "-")}</td>
+        <td>${escapeHtml(e.referee || "-")}</td>
+        <td>${escapeHtml(e.status || "SCHEDULED")}</td>
+        <td><button class="btn btn-sm btn-outline" data-action="edit" data-id="${e.id}">Edit</button></td>
+      </tr>`).join("");
+    wireEditButtons(tbody, fixtures);
+  };
+
+  renderMaster($("masterTimeline") || $("fixturesTable"));
+  renderCompetition($("footballFixturesTable"), footballEvents);
+  renderCompetition($("volleyballFixturesTable"), volleyballEvents);
+
+  const fixtureSelect = $("footballFixtureSelect");
+  if (fixtureSelect) {
+    const selected = fixtureSelect.value;
+    fixtureSelect.innerHTML = '<option value="">Select Fixture</option>' + footballEvents
+      .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.teamHome || "TBD")} vs ${escapeHtml(e.teamAway || "TBD")} — ${e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi" }) : "Date TBD"}</option>`)
+      .join("");
+    if (footballEvents.some((e) => String(e.id) === selected)) fixtureSelect.value = selected;
+  }
+}
+
+function wireEditButtons(tbody, fixtures) {
   tbody.querySelectorAll('[data-action="edit"]').forEach((btn) =>
-    btn.addEventListener("click", () => openEditFixtureModal(visibleEvents.find((e) => e.id === btn.dataset.id)))
+    btn.addEventListener("click", () => openEditFixtureModal(fixtures.find((e) => String(e.id) === btn.dataset.id)))
   );
 }
 

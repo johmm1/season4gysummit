@@ -303,7 +303,7 @@ const AuditLog = sequelize.define("AuditLog", {
   indexes: [{ fields: ["entityType", "entityId"] }],
 });
 
-const SystemSetting = sequelize.define("SystemSetting", {
+const FinanceEntry = sequelize.define("FinanceEntry", {\n  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },\n  entryType: { type: DataTypes.ENUM("INCOME", "EXPENDITURE"), allowNull: false },\n  amount: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1 } },\n  description: { type: DataTypes.STRING(240), allowNull: false },\n  category: { type: DataTypes.STRING(80), allowNull: true },\n  entryDate: { type: DataTypes.DATEONLY, allowNull: false },\n  recordedById: { type: DataTypes.UUID, allowNull: true },\n}, { indexes: [{ fields: ["entryType", "entryDate"] }] });\n\nconst SystemSetting = sequelize.define("SystemSetting", {
   key: { type: DataTypes.STRING(80), primaryKey: true },
   value: { type: DataTypes.JSON, allowNull: false },
 }, { timestamps: true });

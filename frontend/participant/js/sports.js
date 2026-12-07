@@ -55,7 +55,10 @@ if (user) {
   wireControls();
   wireSportTabs();
   // Keep participant fixtures in sync with the database without manual refresh.
-  window.setInterval(() => loadFixtures(), 30000);
+  window.setInterval(() => {
+    loadFixtures();
+    loadTimetable();
+  }, 30000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) loadFixtures();
   });
@@ -324,7 +327,9 @@ async function loadTimetable() {
       renderGroups([]);
       return;
     }
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
     activeTimetableDay = (days.find((d) => d.date === todayKey) || days[0]).date;
     renderTimetableDays();
     renderTimetableList();

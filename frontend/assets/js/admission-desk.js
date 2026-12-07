@@ -199,60 +199,58 @@ async function act(path, body, message) {
 async function loadSlots() {
   const sumBody = $("slotsSummary");
   const codeBody = $("codesBody");
+  const parishSelect = $("slotParish");
   try {
     const { items, parishes } = await apiFetch("/admission/codes");
+    parishSelect.innerHTML = parishes.map((p) =>
+      `<option value="${p.parishId}">${escapeHtml(p.parish)}</option>`
+    ).join("") || '<option value="">No parishes found</option>';
     sumBody.innerHTML = parishes.map((r) => `
       <tr><td>${escapeHtml(r.parish)}</td><td class="num">${r.codes}</td><td class="num">${r.total}</td>
       <td class="num">${r.used}</td><td class="num ${r.codes && r.remaining === 0 ? "zero" : ""}">${r.codes ? r.remaining : "—"}</td></tr>`).join("")
       || '<tr><td colspan="5" class="muted">No parishes found. Add them under Structure.</td></tr>';
     codeBody.innerHTML = items.map((c) => `
       <tr class="${c.isActive ? "" : "is-inactive"}">
-        <td><b>${escapeHtml(c.code)}</b></td>
+        <td><b>Parish admission slots</b></td>
         <td>${escapeHtml(c.parish)}</td>
-        <td class="num"><input type="number" min="${c.used}" value="${c.total}" data-code="${c.id}" aria-label="Slots for ${escapeHtml(c.code)}"></td>
+        <td class="num"><input type="number" min="${c.used}" value="${c.total}" data-code="${c.id}" aria-label="Total slots for ${escapeHtml(c.parish)}"></td>
         <td class="num">${c.used}</td>
         <td class="num ${c.remaining === 0 ? "zero" : ""}">${c.remaining}</td>
         <td class="num" style="white-space:nowrap">
-          <button class="desk-btn small" data-save="${c.id}" type="button">Save</button>
-          <button class="desk-btn small ghost" data-toggle="${c.id}" data-active="${c.isActive}" type="button">${c.isActive ? "Deactivate" : "Activate"}</button>
+          <button class="desk-btn small" data-save="${c.id}" type="button">Save total</button>
         </td>
-      </tr>`).join("") || '<tr><td colspan="6" class="muted">No codes yet — add them on the left.</td></tr>';
+      </tr>`).join("") || '<tr><td colspan="6" class="muted">No parish allocations found.</td></tr>';
   } catch (err) {
     codeBody.innerHTML = `<tr><td colspan="6" class="muted">${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
-$("addCodes").addEventListener("click", async () => {
-  const lines = $("codeLines").value.split("\n").map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return showError("Type at least one line: CODE, Parish, Slots.");
-  const items = [];
-  for (const line of lines) {
-    const parts = line.split(/[,\t;]+/).map((x) => x.trim());
-    const slots = Number(parts[parts.length - 1]);
-    if (parts.length < 3 || !Number.isInteger(slots) || slots < 0) return showError(`Check this line: “${line}”. Use CODE, Parish, Slots.`);
-    items.push({ code: parts[0], parish: parts.slice(1, -1).join(", "), totalSlots: slots });
-  }
+$("addSlots").addEventListener("click", async () => {
+  const parishId = Number($("slotParish").value);
+  const additionalSlots = Number($("extraSlots").value);
+  if (!parishId) return showError("Choose a parish first.");
+  if (!Number.isInteger(additionalSlots) || additionalSlots < 1) return showError("Enter a whole number of additional slots.");
+  const button = $("addSlots");
+  button.disabled = true;
   try {
-    const r = await apiFetch("/admission/codes", { method: "POST", body: { items } });
-    $("codeLines").value = "";
-    showSuccess(`${r.created} added, ${r.updated} updated.`);
-    loadSlots();
-  } catch (err) { showError(err.message); }
+    await apiFetch("/admission/codes/add-capacity", { method: "POST", body: { parishId, additionalSlots } });
+    showSuccess(`${additionalSlots} additional slots added.`);
+    await loadSlots();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("codesBody").addEventListener("click", async (e) => {
   const save = e.target.closest("[data-save]");
-  const toggle = e.target.closest("[data-toggle]");
+  if (!save) return;
   try {
-    if (save) {
-      const input = document.querySelector(`input[data-code="${save.dataset.save}"]`);
-      await apiFetch(`/admission/codes/${save.dataset.save}`, { method: "PATCH", body: { totalSlots: Number(input.value) } });
-      showSuccess("Slots saved.");
-      loadSlots();
-    } else if (toggle) {
-      await apiFetch(`/admission/codes/${toggle.dataset.toggle}`, { method: "PATCH", body: { isActive: toggle.dataset.active !== "true" } });
-      loadSlots();
-    }
+    const input = document.querySelector(`input[data-code="${save.dataset.save}"]`);
+    await apiFetch(`/admission/codes/${save.dataset.save}`, { method: "PATCH", body: { totalSlots: Number(input.value) } });
+    showSuccess("Parish capacity saved.");
+    await loadSlots();
   } catch (err) { showError(err.message); }
 });
 

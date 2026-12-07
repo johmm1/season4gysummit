@@ -82,10 +82,12 @@
         <h2>Parish admission capacity</h2>
         <p>Set and review admission capacity. Payment recording is managed in Finance.</p>
       </div>
-      <label class="desk-label" for="codeLines">Codes</label>
-      <textarea id="codeLines" rows="6" placeholder="Example:&#10;GY26-ABC, Githunguri, 40&#10;GY26-XYZ, Kiambaa, 25"></textarea>
+      <label class="desk-label" for="slotParish">Parish</label>
+      <select id="slotParish"><option value="">Loading parishes…</option></select>
+      <label class="desk-label" for="extraSlots" style="margin-top:12px">Additional slots to add</label>
+      <input id="extraSlots" type="number" min="1" step="1" value="10" inputmode="numeric">
       <div style="margin-top:14px">
-        <button class="desk-btn primary" id="addCodes" type="button"><i class="fa-solid fa-plus"></i> Add / update codes</button>
+        <button class="desk-btn primary" id="addSlots" type="button"><i class="fa-solid fa-plus"></i> Add slots</button>
       </div>
     </div>
 
@@ -104,7 +106,7 @@
       </div>
 
       <div class="desk-card">
-        <div class="desk-card-head"><h2>Parish capacity allocations</h2></div>
+        <div class="desk-card-head"><h2>Parish capacity allocations</h2><p>One allocation per parish. Old bank-reference codes are kept separately and are not admission capacity.</p></div>
         <div class="desk-table-wrap">
           <table class="desk-table">
             <thead><tr><th>Code</th><th>Parish</th><th class="num">Slots</th><th class="num">Used</th><th class="num">Left</th><th></th></tr></thead>

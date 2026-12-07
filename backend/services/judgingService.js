@@ -33,12 +33,14 @@ function isJudged(category) {
 }
 
 /** Criteria for a category with weights resolved (Dance reads the admin's saved weights). */
-function criteriaFor(category, danceWeights = {}) {
-  return (CRITERIA[category] || []).map((c) => ({
+function criteriaFor(category, danceWeights = {}, configuredCriteria = null) {
+  const configured = configuredCriteria && configuredCriteria[category];
+  const source = Array.isArray(configured) && configured.length ? configured : CRITERIA[category] || [];
+  return source.map((c) => ({
     key: c.key,
     label: c.label,
     max: MAX_PER_CRITERION,
-    weight: c.weightKey && danceWeights[c.weightKey] !== undefined ? Number(danceWeights[c.weightKey]) : c.weight,
+    weight: c.weightKey && danceWeights[c.weightKey] !== undefined && !configured ? Number(danceWeights[c.weightKey]) : Number(c.weight),
   }));
 }
 

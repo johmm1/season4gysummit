@@ -78,7 +78,8 @@ async function ensureSchema() {
     // Create-if-missing only; never alters existing tables.
     await Dormitory.sync();
     await GroupBankReference.sync();
-    await Report.sync();\n    await FinanceEntry.sync();
+    await Report.sync();
+    await FinanceEntry.sync();
 
     await addColumnIfMissing(Registration, "paidAt", { type: DataTypes.DATE, allowNull: true });
     await addColumnIfMissing(Registration, "amountPaid", { type: DataTypes.INTEGER, allowNull: true });

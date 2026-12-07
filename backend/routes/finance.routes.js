@@ -2,7 +2,7 @@
 const { Router } = require("express");
 const { Op } = require("sequelize");
 const ExcelJS = require("exceljs");
-const { Registration, User, Attendance, Parish, Church, GroupBankReference } = require("../models");
+const { Registration, User, Attendance, Parish, Church, GroupBankReference, FinanceEntry } = require("../models");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { asyncHandler } = require("../middleware/errorHandler");
 
@@ -49,6 +49,31 @@ router.put("/parish-slots/:parishId", asyncHandler(async (req, res) => {
   else await GroupBankReference.create({ code: key, parish: parish.name, totalSlots, usedSlots: 0, isActive: true });
   res.json({ ok: true, parishId, totalSlots });
 }));
+// Cashbook records: separate from admission and payment confirmation.
+router.get("/accounts", asyncHandler(async (_req, res) => {
+  const [entries, participants, settings, received] = await Promise.all([
+    FinanceEntry.findAll({ order: [["entryDate", "DESC"], ["createdAt", "DESC"]], limit: 500 }),
+    User.count({ where: { role: "PARTICIPANT" } }),
+    require("../services/settingsService").getForm("generalSettingsForm"),
+    Registration.sum("amountPaid", { where: { paidAt: { [Op.ne]: null } } }),
+  ]);
+  const fee = Number(settings.registrationFee || process.env.TICKET_PRICE || 2200);
+  const income = entries.filter(x => x.entryType === "INCOME").reduce((n, x) => n + Number(x.amount), 0);
+  const expenditure = entries.filter(x => x.entryType === "EXPENDITURE").reduce((n, x) => n + Number(x.amount), 0);
+  res.json({ expectedRevenue: participants * fee, received: Number(received || 0), income, expenditure, balance: Number(received || 0) + income - expenditure, entries, participants, feePerParticipant: fee });
+}));
+router.post("/accounts", asyncHandler(async (req, res) => {
+  const z = require("zod").z;
+  const body = z.object({ entryType: z.enum(["INCOME", "EXPENDITURE"]), amount: z.coerce.number().int().positive().max(100000000), description: z.string().trim().min(2).max(240), category: z.string().trim().max(80).optional(), entryDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/) }).parse(req.body || {});
+  const entry = await FinanceEntry.create({ ...body, recordedById: req.auth.userId });
+  res.status(201).json({ entry });
+}));
+router.delete("/accounts/:id", asyncHandler(async (req, res) => {
+  const entry = await FinanceEntry.findByPk(req.params.id);
+  if (!entry) return res.status(404).json({ error: "Entry not found." });
+  await entry.destroy(); res.json({ ok: true });
+}));
+
 router.get("/summary", asyncHandler(async (_req, res) => {
   const [registeredCount, admittedCount, byTicketType, congregationCount] = await Promise.all([
     User.count({ where: { role: "PARTICIPANT" } }),

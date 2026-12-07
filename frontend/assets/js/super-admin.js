@@ -67,7 +67,7 @@ $("addSlotsForm").addEventListener("submit", async (event) => {
 async function loadAdmins() {
   try {
     const { admins } = await apiFetch("/admin/admins");
-    $("adminTableBody").innerHTML = admins.map((item) => `
+    $("adminTableBody").innerHTML = admins.filter((item) => item.role !== "JUDGE").map((item) => `
       <tr><td>${escapeHtml(item.fullName)}</td><td>${escapeHtml(item.email)}</td>
       <td>${escapeHtml(item.role)}</td><td>${item.isActive ? "Active" : "Disabled"}</td></tr>`).join("")
       || '<tr><td colspan="4">No administrator accounts found.</td></tr>';

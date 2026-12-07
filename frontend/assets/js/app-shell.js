@@ -16,10 +16,38 @@
 document.addEventListener("DOMContentLoaded", () => {
   initSidebarToggle();
   applySuperAdminProfileIcon();
+  ensureSuperAdminMenuLink();
   injectFooter();
   initThemeSwitcher();
   trackPageView();
 });
+
+/**
+ * Ensure Super Admin has a reliable menu entry even on older admin pages
+ * whose sidebar is not yet using the shared admin-nav renderer.
+ */
+async function ensureSuperAdminMenuLink() {
+  const nav = document.querySelector(".sidebar nav, .sidebar-nav");
+  if (!nav) return;
+  try {
+    const response = await fetch("/api/auth/me", { credentials: "include", cache: "no-store" });
+    if (!response.ok) return;
+    const payload = await response.json();
+    const role = String(payload.user?.role || "").toUpperCase();
+    if (role !== "SUPER_ADMIN") return;
+    if (nav.querySelector('a[href$="super-admin.html"]')) return;
+    const link = document.createElement("a");
+    link.href = "super-admin.html";
+    link.innerHTML = '<i class="fa-solid fa-user-shield"></i> Super Admin';
+    if ((location.pathname.split("/").pop() || "").toLowerCase() === "super-admin.html") {
+      link.classList.add("active");
+      link.setAttribute("aria-current", "page");
+    }
+    nav.appendChild(link);
+  } catch (error) {
+    console.warn("Could not add Super Admin menu link:", error);
+  }
+}
 
 function initSidebarToggle() {
   const toggleBtn = document.getElementById("mobileMenuToggle");

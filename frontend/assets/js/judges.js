@@ -55,6 +55,7 @@ async function loadPerformances() {
     const data = await apiFetch("/judging/performances");
     performances = data.performances;
     criteriaByCategory = data.criteria;
+    if (data.assignment?.category) { $("jfCategory").innerHTML = `<option value="${data.assignment.category}">${data.assignment.category}</option>`; $("jfCategory").disabled = true; $("judgesSubtitle").textContent = `Assigned to ${data.assignment.category} — ${data.assignment.parish}. Access to the other competition is restricted.`; }
     maxMark = data.max || 10;
     const days = [...new Set(performances.map((p) => p.date))];
     $("jfDay").innerHTML = '<option value="">All days</option>' + days.map((d) => `<option value="${d}">${escapeHtml(dayLabel(d))}</option>`).join("");
@@ -162,11 +163,10 @@ function wireCard(card) {
 async function startAdminView() {
   $("adminView").hidden = false;
   $("judgesTitle").textContent = "Judges";
-  $("judgesSubtitle").textContent = "Create judge accounts and follow the results for Dance and Folk Song.";
-  $("judgeForm").addEventListener("submit", createJudge);
+  $("judgesSubtitle").textContent = "Review judging readiness and results. Judge accounts are managed in Super Admin.";
   $("lbRefresh").addEventListener("click", loadLeaderboard);
   $("lbCategory").addEventListener("change", loadLeaderboard);
-  await Promise.all([loadJudges(), loadLeaderboard(), loadReadiness()]);
+  await Promise.all([loadLeaderboard(), loadReadiness()]);
 }
 
 // A checklist that answers "why does my judge see nothing?" before it is asked.
@@ -174,16 +174,14 @@ async function loadReadiness() {
   const box = $("readiness");
   const list = $("performanceList");
   try {
-    const [{ performances }, { judges }] = await Promise.all([apiFetch("/judging/performances"), apiFetch("/judging/judges")]);
+    const { performances } = await apiFetch("/judging/performances");
     const count = (cat) => performances.filter((p) => p.category === cat).length;
     const ready = (cat) => performances.filter((p) => p.category === cat && p.ready).length;
-    const active = judges.filter((x) => x.isActive).length;
     const row = (ok, text) => `<li style="margin:6px 0">${ok ? "✅" : "⚠️"} ${text}</li>`;
     const plan = 'Not generated yet — go to <b>Sports → Fixtures → Groups &amp; Day Planner</b>, choose it, and press <b>Generate &amp; Save</b>.';
     box.innerHTML = `<ul style="list-style:none;padding:0;margin:0">
       ${row(count("Dance") > 0, count("Dance") > 0 ? `Dance: ${count("Dance")} performance(s), ${ready("Dance")} with a team confirmed` : `Dance: ${plan}`)}
       ${row(count("Folk Song") > 0, count("Folk Song") > 0 ? `Folk Song: ${count("Folk Song")} performance(s), ${ready("Folk Song")} with a team confirmed` : `Folk Song: ${plan}`)}
-      ${row(active > 0, active > 0 ? `${active} active judge account(s)` : "No judge accounts yet — add one in the form below.")}
     </ul>
     <p class="judge-help">Judges only see Dance and Folk Song performances. Teams appear in the Dance / Folk Song fixtures once teams have been registered under Sports → Teams.</p>`;
     list.innerHTML = performances.length

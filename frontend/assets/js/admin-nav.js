@@ -18,7 +18,8 @@
     ["announcements.html", "fa-bullhorn", "Announcements"],
     ["communications.html", "fa-comments", "Communications"],
     ["structure.html", "fa-church", "Structure"],
-    ["settings.html", "fa-gear", "Settings"]
+    ["settings.html", "fa-gear", "Settings"],
+    ["super-admin.html", "fa-user-shield", "Super Admin"]
   ];
 
   var nav = document.querySelector(".sidebar nav");

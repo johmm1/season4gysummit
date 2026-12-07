@@ -36,7 +36,7 @@
   <button class="mobile-menu" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
   <div>
     <h1>Admissions Desk</h1>
-    <p>Find a participant, confirm payment, assign a dormitory and admit.</p>
+    <p>Find a participant, view payment status, assign a dormitory and admit.</p>
   </div>
   <div class="header-status">
     <div class="current-time"><h3 id="liveClock">--:--:--</h3></div>
@@ -47,9 +47,7 @@
 <!-- Totals -->
 <section class="desk-stats" aria-label="Admission totals">
   <div class="desk-stat"><span>Registered</span><strong id="statRegistered">–</strong></div>
-  <div class="desk-stat"><span>Paid</span><strong id="statPaid">–</strong></div>
   <div class="desk-stat"><span>Admitted</span><strong id="statAdmitted">–</strong></div>
-  <div class="desk-stat"><span>Collected</span><strong id="statCollected">–</strong></div>
 </section>
 
 <!-- Tabs -->
@@ -81,8 +79,8 @@
 
     <div class="desk-card">
       <div class="desk-card-head">
-        <h2>Add bank reference codes</h2>
-        <p>One line per code: <b>CODE, Parish, Slots</b>. Adding a code that already exists updates its parish and slots.</p>
+        <h2>Parish admission capacity</h2>
+        <p>Set and review admission capacity. Payment recording is managed in Finance.</p>
       </div>
       <label class="desk-label" for="codeLines">Codes</label>
       <textarea id="codeLines" rows="6" placeholder="Example:&#10;GY26-ABC, Githunguri, 40&#10;GY26-XYZ, Kiambaa, 25"></textarea>
@@ -95,7 +93,7 @@
       <div class="desk-card">
         <div class="desk-card-head">
           <h2>Slots per parish</h2>
-          <p>Every “Mark as paid” at the desk uses one slot on the parish’s code.</p>
+          <p>Capacity is consumed only when a participant is admitted.</p>
         </div>
         <div class="desk-table-wrap">
           <table class="desk-table">
@@ -106,7 +104,7 @@
       </div>
 
       <div class="desk-card">
-        <div class="desk-card-head"><h2>Bank reference codes</h2></div>
+        <div class="desk-card-head"><h2>Parish capacity allocations</h2></div>
         <div class="desk-table-wrap">
           <table class="desk-table">
             <thead><tr><th>Code</th><th>Parish</th><th class="num">Slots</th><th class="num">Used</th><th class="num">Left</th><th></th></tr></thead>

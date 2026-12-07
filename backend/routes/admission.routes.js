@@ -326,17 +326,33 @@ router.post("/:userId/admit", ...staff, asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------------
 router.get("/codes", ...staff, asyncHandler(async (_req, res) => {
   const [codes, parishes] = await Promise.all([
-    GroupBankReference.findAll({ where: { code: { [Op.notLike]: "SYS-PARISH-SLOT-%" } }, order: [["parish", "ASC"], ["code", "ASC"]] }),
+    GroupBankReference.findAll({ order: [["parish", "ASC"], ["code", "ASC"]] }),
     Parish.findAll({ attributes: ["id", "name"], order: [["name", "ASC"]] }),
   ]);
-  const summary = parishes.map((p) => {
-    const mine = codes.filter((c) => c.isActive && normParish(c.parish) === normParish(p.name));
-    const total = mine.reduce((n, c) => n + c.totalSlots, 0);
-    const used = mine.reduce((n, c) => n + c.usedSlots, 0);
-    return { parishId: p.id, parish: p.name, codes: mine.length, total, used, remaining: Math.max(0, total - used) };
-  });
+  const allocations = codes.filter((c) => c.isActive && c.code.startsWith("SYS-PARISH-SLOT-"));
+  const summary = await Promise.all(parishes.map(async (p) => {
+    const allocation = allocations.find((c) => c.code === `SYS-PARISH-SLOT-${p.id}`);
+    const total = allocation ? Number(allocation.totalSlots || 0) : 0;
+    const used = await Attendance.count({
+      where: { type: "CHECK_IN" },
+      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: p.id }, attributes: [] }],
+    });
+    return { parishId: p.id, parish: p.name, codes: allocation ? 1 : 0, total, used, remaining: Math.max(0, total - used) };
+  }));
   res.json({
-    items: codes.map((c) => ({ ...codeView(c), parish: c.parish, isActive: c.isActive })),
+    items: codes.map((c) => {
+      const isParishAllocation = c.code.startsWith("SYS-PARISH-SLOT-");
+      const parishSummary = isParishAllocation ? summary.find((p) => normParish(p.parish) === normParish(c.parish)) : null;
+      return {
+        ...codeView(c),
+        code: isParishAllocation ? "Parish admission slots" : c.code,
+        used: parishSummary ? parishSummary.used : c.usedSlots,
+        remaining: parishSummary ? parishSummary.remaining : Math.max(0, c.totalSlots - c.usedSlots),
+        parish: c.parish,
+        isActive: c.isActive,
+        isParishAllocation,
+      };
+    }),
     parishes: summary,
   });
 }));

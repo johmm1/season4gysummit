@@ -418,5 +418,6 @@ module.exports = {
   Certificate,
   AuditLog,
   SystemSetting,
+  FinanceEntry,
   Message,
 };

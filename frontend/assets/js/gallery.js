@@ -26,8 +26,7 @@ let items = [];
 let activePreviewId = null;
 const draftKey = "gySummitGalleryDraft";
 
-// Attach the livestream form handler before any awaited startup requests.
-wirePublicMediaSettings();
+// Prevent native form navigation immediately. The admin session and initial media\n// load are asynchronous; without this early guard, a quick submit can navigate\n// away before wireUploadForm() installs its async handler, making upload look\n// like a page refresh. The real handler below also calls preventDefault().\ndocument.getElementById("mediaUploadForm")?.addEventListener("submit", (event) => {\n  event.preventDefault();\n}, { capture: true });\n\n// Attach the livestream form handler before any awaited startup requests.\nwirePublicMediaSettings();
 
 const admin = await requireAdminSession();
 if (admin) {

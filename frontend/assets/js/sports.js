@@ -609,7 +609,7 @@ async function openEditFixtureModal(event) {
   setValue("editFixtureDate", start ? start.toISOString().slice(0, 10) : "");
   setValue("editFixtureTime", start ? start.toTimeString().slice(0, 5) : "");
   setValue("editFixtureVenue", event.venue || "");
-  setValue("editFixtureGender", event.gender || "MIXED");
+  setValue("editFixtureGender", event.category === "Volleyball" ? "FEMALE" : (event.gender || "MIXED"));
   setValue("editFixtureRound", event.round || "");
   setValue("editFixtureGroup", event.group || "");
   setValue("editFixtureBracketSlot", event.bracketSlot || "");
@@ -720,7 +720,10 @@ function wireFixtureForm() {
     if (bracketWrap) bracketWrap.style.display = ["QUARTER", "SEMI", "FINAL"].includes(round) ? "" : "none";
   }
 
-  categorySelect?.addEventListener("change", populateTeamSelects);
+  categorySelect?.addEventListener("change", () => {
+    if (categorySelect.value.toLowerCase() === "volleyball") setValue("fixtureGender", "FEMALE");
+    populateTeamSelects();
+  });
   roundSelect?.addEventListener("change", toggleRoundFields);
   populateTeamSelects();
   toggleRoundFields();
@@ -736,7 +739,7 @@ function wireFixtureForm() {
         body: {
           name: home && away ? `${home} vs ${away}` : capitalize(categorySelect?.value) || "Fixture",
           category: capitalize(categorySelect?.value) || "Football",
-          gender: $("fixtureGender")?.value || "MIXED",
+          gender: categorySelect?.value.toLowerCase() === "volleyball" ? "FEMALE" : ($("fixtureGender")?.value || "MIXED"),
           venue: $("fixtureVenue")?.value || "TBD",
           startsAt: new Date(`${$("fixtureDate")?.value}T${$("fixtureTime")?.value || "09:00"}`).toISOString(),
           teamHome: home || undefined,

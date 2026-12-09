@@ -16,31 +16,10 @@
 document.addEventListener("DOMContentLoaded", () => {
   initSidebarToggle();
   applySuperAdminProfileIcon();
-  ensureSuperAdminMenuLink();
   injectFooter();
   initThemeSwitcher();
   trackPageView();
 });
-
-/**
- * Ensure Super Admin has a reliable menu entry even on older admin pages
- * whose sidebar is not yet using the shared admin-nav renderer.
- */
-function ensureSuperAdminMenuLink() {
-  const nav = document.querySelector(".sidebar nav, .sidebar-nav");
-  if (!nav || nav.querySelector('a[href$="super-admin.html"]')) return;
-  // The page itself enforces SUPER_ADMIN access on both frontend and API.
-  // Keep the navigation entry visible even if the profile request/cookie
-  // is delayed or unavailable, so the page can show the correct access notice.
-  const link = document.createElement("a");
-  link.href = "super-admin.html";
-  link.innerHTML = '<i class="fa-solid fa-user-shield"></i> Super Admin';
-  if ((location.pathname.split("/").pop() || "").toLowerCase() === "super-admin.html") {
-    link.classList.add("active");
-    link.setAttribute("aria-current", "page");
-  }
-  nav.appendChild(link);
-}
 
 function initSidebarToggle() {
   const toggleBtn = document.getElementById("mobileMenuToggle");

@@ -155,6 +155,7 @@ const stripSport = (t) => String(t || "").replace(/\s+(Football|Volleyball|Dance
 const isMine = (text) => myParish && String(text || "").toLowerCase().includes(myParish);
 
 function fixtureStageLabel(f) {
+  if (f.category === "Volleyball" && /^Girls Volleyball Knockout/i.test(f.name || "")) return "Girls’ Knockout";
   if (f.bracketSlot === "THIRD") return "Third-place";
   if (f.round === "QUARTER") return "Cross-pool";
   if (f.round === "GROUP") return f.category === "Football" || f.category === "Volleyball" ? `Pool ${f.group || ""}`.trim() : `Group ${f.group || ""}`.trim();
@@ -211,7 +212,7 @@ function renderLiveFixtures(day) {
     const score = !judged && f.status === "COMPLETED" && f.scoreHome != null ? ` <strong>${f.scoreHome} – ${f.scoreAway}</strong>` : "";
     return `<li class="pg-fx ${isMine(`${f.teamHome} ${f.teamAway}`) ? "mine" : ""}">
       <span class="pg-fx-time">${escapeHtml(displayTime(f.time))}</span>
-      <span class="pg-fx-main"><small>${escapeHtml(f.category)} · ${escapeHtml(stage)}</small><br>${escapeHtml(teams)}${score}</span>
+      <span class="pg-fx-main"><small>${escapeHtml(f.category === "Volleyball" ? "Girls’ Volleyball" : f.category)} · ${escapeHtml(stage)}</small><br>${escapeHtml(teams)}${score}</span>
       <span class="pg-fx-venue">${escapeHtml(f.venue || "Venue TBC")}</span>
     </li>`;
   }).join("");

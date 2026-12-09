@@ -674,17 +674,26 @@ function wirePublicMediaSettings() {
     e.preventDefault();
     const url = $("publicMediaUrl").value.trim();
     if (!/^https?:\/\//i.test(url)) { showError("Enter a valid web link."); return; }
-    publicMediaLinks.push({ id: crypto.randomUUID(), title: $("publicMediaTitle").value.trim(), url, description: $("publicMediaDescription").value.trim(), createdAt: new Date().toISOString() });
-    await savePublicMediaLinks();
-    e.target.reset();
+    const nextLinks = [...publicMediaLinks, { id: crypto.randomUUID(), title: $("publicMediaTitle").value.trim(), url, description: $("publicMediaDescription").value.trim(), createdAt: new Date().toISOString() }];
+    if (await savePublicMediaLinks(nextLinks)) e.target.reset();
   });
 }
-async function savePublicMediaLinks() {
+async function savePublicMediaLinks(nextLinks = publicMediaLinks) {
   try {
-    await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { mediaLinksForm: { links: publicMediaLinks } } });
+    await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { mediaLinksForm: { links: nextLinks } } });
+    const verified = await apiFetch("/gallery/public-content-settings");
+    const savedLinks = Array.isArray(verified.mediaLinksForm?.links) ? verified.mediaLinksForm.links : [];
+    if (JSON.stringify(savedLinks) !== JSON.stringify(nextLinks)) {
+      throw new Error("The server did not return the links just saved. Your changes have not been confirmed.");
+    }
+    publicMediaLinks = savedLinks;
     renderPublicMediaLinksAdmin();
-    showSuccess("Public media links updated.");
-  } catch (err) { showError(err.message || "Could not save media links."); }
+    showSuccess("Public media links saved and verified.");
+    return true;
+  } catch (err) {
+    showError(err.message || "Could not save media links.");
+    return false;
+  }
 }
 function renderPublicMediaLinksAdmin() {
   const host = $("publicMediaLinksAdmin");
@@ -701,11 +710,13 @@ function renderPublicMediaLinksAdmin() {
     const url = prompt("Media URL:", item.url); if (url === null) return;
     const description = prompt("Description:", item.description || ""); if (description === null) return;
     if (!/^https?:\\/\\//i.test(url.trim())) { showError("Enter a valid web link."); return; }
-    item.title = title.trim(); item.url = url.trim(); item.description = description.trim();
-    await savePublicMediaLinks();
+    const nextLinks = publicMediaLinks.map((link) => link.id === item.id
+      ? { ...link, title: title.trim(), url: url.trim(), description: description.trim() }
+      : link);
+    await savePublicMediaLinks(nextLinks);
   }));
   host.querySelectorAll("[data-remove-public-link]").forEach((button) => button.addEventListener("click", async () => {
-    publicMediaLinks = publicMediaLinks.filter((link) => link.id !== button.dataset.removePublicLink);
-    await savePublicMediaLinks();
+    const nextLinks = publicMediaLinks.filter((link) => link.id !== button.dataset.removePublicLink);
+    await savePublicMediaLinks(nextLinks);
   }));
 }

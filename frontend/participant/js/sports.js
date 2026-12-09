@@ -20,7 +20,7 @@ function stageLabel(event) {
   if (event.bracketSlot === "THIRD") return "Third-place";
   if (event.round === "QUARTER") return "Cross-pool";
   if (event.round === "GROUP") {
-    if (event.category === "Football") return `Pool ${event.group || ""}`.trim();
+    if (event.category === "Football" || event.category === "Volleyball") return `Pool ${event.group || ""}`.trim();
     if (JUDGED.has(event.category)) return `Heat ${event.group || ""}`.trim();
     return event.group ? `Group ${event.group}` : "Group stage";
   }
@@ -32,8 +32,8 @@ function stageLabel(event) {
 function updateGroupFilterLabels() {
   const filter = $("groupFilter");
   if (!filter) return;
-  const label = activeSport === "Football" ? "Pool" : "Group";
-  if (filter.options[0]) filter.options[0].textContent = activeSport === "Football" ? "All Pools" : "All Groups";
+  const label = activeSport === "Football" || activeSport === "Volleyball" ? "Pool" : "Group";
+  if (filter.options[0]) filter.options[0].textContent = activeSport === "Football" || activeSport === "Volleyball" ? "All Pools" : "All Groups";
   [...filter.options].slice(1).forEach((option) => {
     option.textContent = `${label} ${option.value}`;
   });
@@ -240,7 +240,7 @@ function renderStandings(events) {
       (t, i) => `
       <tr class="${mine(t.team) ? "mine" : ""}">
         <td>${i + 1}</td>
-        <td>${escapeHtml(stripSport(t.team))} <small>(${activeSport === "Football" ? "Pool" : "Group"} ${escapeHtml(t.group)})</small></td>
+        <td>${escapeHtml(stripSport(t.team))} <small>(${activeSport === "Football" || activeSport === "Volleyball" ? "Pool" : "Group"} ${escapeHtml(t.group)})</small></td>
         <td>${t.played}</td>
         <td>${t.won}</td>
         <td>${t.drawn}</td>

@@ -157,7 +157,7 @@ const isMine = (text) => myParish && String(text || "").toLowerCase().includes(m
 function fixtureStageLabel(f) {
   if (f.bracketSlot === "THIRD") return "Third-place";
   if (f.round === "QUARTER") return "Cross-pool";
-  if (f.round === "GROUP") return f.category === "Football" ? `Pool ${f.group || ""}`.trim() : `Group ${f.group || ""}`.trim();
+  if (f.round === "GROUP") return f.category === "Football" || f.category === "Volleyball" ? `Pool ${f.group || ""}`.trim() : `Group ${f.group || ""}`.trim();
   if (f.round === "SEMI") return "Semi-final";
   if (f.round === "FINAL") return "Final";
   return "";

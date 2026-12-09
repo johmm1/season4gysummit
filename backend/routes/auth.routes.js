@@ -120,7 +120,7 @@ const registerSchema = z.object({
   otherPresbyteryName: z.string().trim().min(2).max(120).optional(),
   otherParishName: z.string().trim().min(2).max(120).optional(),
   otherChurchName: z.string().trim().min(2).max(120).optional(),
-  dateOfBirth: z.string().optional(),
+  dateOfBirth: z.string().min(1, "Date of birth is required."),
   gender: z.enum(["MALE", "FEMALE"]).optional(),
   emergencyContactName: z.string().max(120).optional(),
   emergencyContactPhone: z.string().optional(),
@@ -132,6 +132,24 @@ const registerSchema = z.object({
   medicalNotes: z.string().max(1000).optional(),
   disability: z.string().max(500).optional(),
   avatarUrl: z.string().url().optional(),
+}).superRefine((body, ctx) => {
+  // Registration-only age rule: existing records and admin/profile edits are unaffected.
+  const dob = body.dateOfBirth;
+  if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Enter a valid date of birth." });
+    return;
+  }
+  const parsed = new Date(dob + "T00:00:00Z");
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dob) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Enter a valid date of birth." });
+    return;
+  }
+  const now = new Date();
+  let age = now.getUTCFullYear() - parsed.getUTCFullYear();
+  if (now.getUTCMonth() < parsed.getUTCMonth() || (now.getUTCMonth() === parsed.getUTCMonth() && now.getUTCDate() < parsed.getUTCDate())) age--;
+  if (age < 11 || age > 40) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["dateOfBirth"], message: "Registration is open to participants aged 11 to 40 years only." });
+  }
 });
 
 router.post(

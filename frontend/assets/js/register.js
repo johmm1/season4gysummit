@@ -123,12 +123,41 @@ function selectValueAsInt(id) {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Validate the participant age at registration (11–40 inclusive). */
+function participantAgeFromDob(value) {
+  if (!value) return null;
+  const dob = new Date(value + "T00:00:00");
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
+  return age;
+}
+
+const dobField = $("dob");
+if (dobField) {
+  const today = new Date();
+  const dateOnly = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  dobField.min = dateOnly(new Date(today.getFullYear() - 40, today.getMonth(), today.getDate()));
+  dobField.max = dateOnly(new Date(today.getFullYear() - 11, today.getMonth(), today.getDate()));
+  dobField.addEventListener("change", () => {
+    const age = participantAgeFromDob(dobField.value);
+    dobField.setCustomValidity(age === null || age < 11 || age > 40 ? "Participant age must be between 11 and 40 years." : "");
+  });
+}
 // ---- Final submission ----
 
 const form = $("registerForm");
 form?.addEventListener("submit", async (e) => {
   e.preventDefault();
 
+  const participantAge = participantAgeFromDob($("dob")?.value);
+  if (participantAge === null || participantAge < 11 || participantAge > 40) {
+    $("dob")?.setCustomValidity("Participant age must be between 11 and 40 years.");
+    $("dob")?.reportValidity();
+    return;
+  }
+  $("dob")?.setCustomValidity("");
   const password = $("password").value;
   const confirmPassword = $("confirmPassword").value;
   if (password !== confirmPassword) {

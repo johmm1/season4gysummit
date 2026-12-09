@@ -73,7 +73,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const body = eventSchema.parse(req.body);
     await assertCategoryEnabled(body.category);
-    const event = await SportsEvent.create(body);
+    const event = await SportsEvent.create({ ...body, ...(body.category === "Volleyball" ? { gender: "FEMALE" } : {}) });
     res.status(201).json({ event });
   })
 );
@@ -121,7 +121,7 @@ router.post(
       const event = await SportsEvent.create({
         name: `${body.category} ${round === "QUARTER" ? "Quarter-Final" : round === "SEMI" ? "Semi-Final" : "Final"} — ${slots[i]}`,
         category: body.category,
-        gender: body.gender,
+        gender: body.category === "Volleyball" ? "FEMALE" : body.gender,
         venue: body.venue,
         startsAt,
         round,
@@ -186,7 +186,7 @@ router.patch(
     const body = updateSchema.parse(req.body);
     const event = await SportsEvent.findByPk(req.params.id);
     if (!event) throw new ApiError(404, "Event not found");
-    await event.update(body);
+    await event.update({ ...body, ...(event.category === "Volleyball" ? { gender: "FEMALE" } : {}) });
 
     // Bracket winner advancement — if this result completes a QUARTER or
     // SEMI fixture with a decisive score, drop the winning team's name
@@ -547,9 +547,10 @@ router.post(
     for (const parish of allParishes) {
       await SportsTeam.findOrCreate({
         where: { parishId: parish.id, category: body.category },
-        defaults: { name: `${parish.name} ${body.category}`, gender: "MIXED" },
+        defaults: { name: `${parish.name} ${body.category}`, gender: body.category === "Volleyball" ? "FEMALE" : "MIXED" },
       });
     }
+    if (body.category === "Volleyball") await SportsTeam.update({ gender: "FEMALE" }, { where: { category: "Volleyball" } });
     const teams = await SportsTeam.findAll({ where: { category: body.category }, order: [["name", "ASC"]] });
     if (teams.length === 0) {
       throw new ApiError(400, `No parishes exist yet, so there are no ${body.category} teams to plan.`);
@@ -605,7 +606,7 @@ router.post(
       throw new ApiError(400, err.message);
     }
 
-    const fixtures = plan.fixtures.sort((a, b) => a.startsAt - b.startsAt);
+    const fixtures = plan.fixtures.map((f) => body.category === "Volleyball" ? { ...f, gender: "FEMALE" } : f).sort((a, b) => a.startsAt - b.startsAt);
     const perDay = {};
     for (const f of fixtures) {
       const { date } = planner.splitEat(f.startsAt);

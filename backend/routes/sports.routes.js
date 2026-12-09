@@ -317,6 +317,9 @@ router.post(
 
     const user = await User.findByPk(body.userId);
     if (!user || user.role !== "PARTICIPANT") throw new ApiError(404, "Participant not found");
+    if (team.category === "Volleyball" && user.gender !== "FEMALE") {
+      throw new ApiError(400, "Girls’ Volleyball teams accept female participants only.");
+    }
     if (user.parishId !== team.parishId) {
       throw new ApiError(400, "This participant belongs to a different parish than this team.");
     }

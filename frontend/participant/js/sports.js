@@ -6,7 +6,7 @@ const user = await requireSession();
 let allEvents = [];
 let groupTables = []; // GET /sports/groups: group tables (Football/Volleyball) and heats (Folk Song/Dance)
 const JUDGED = new Set(["Dance", "Folk Song"]);
-const SPORT_NAMES = { football: "Football", volleyball: "Volleyball", dance: "Dance", folksong: "Folk Song" };
+const SPORT_NAMES = { football: "Football", volleyball: "Girls’ Volleyball", dance: "Dance", folksong: "Folk Song" };
 
 /** Event date/time in East Africa Time, whatever the viewer's device time zone is. */
 function eat(startsAt) {

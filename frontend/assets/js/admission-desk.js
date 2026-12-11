@@ -273,19 +273,31 @@ function renderDorms() {
     </tr>`).join("") || '<tr><td colspan="5" class="muted">No dormitories yet — add some on the left.</td></tr>';
 }
 $("addDorms").addEventListener("click", async () => {
-  const names = $("dormNames").value.split("\n").map((s) => s.trim()).filter(Boolean);
-  if (!names.length) return showError("Type at least one dormitory name.");
-  const cap = $("dormCapacity").value.trim();
+  const name = $("dormName").value.trim();
+  const gender = $("dormGender").value;
+  const capacityValue = $("dormCapacity").value.trim();
+  const capacity = Number(capacityValue);
+  if (!name) return showError("Enter the dormitory name.");
+  if (!capacityValue || !Number.isInteger(capacity) || capacity < 1 || capacity > 5000) {
+    return showError("Enter a whole-number capacity between 1 and 5,000 beds.");
+  }
+  const button = $("addDorms");
+  button.disabled = true;
   try {
     const res = await apiFetch("/admission/dormitories", {
       method: "POST",
-      body: { names, gender: $("dormGender").value, capacity: cap ? Number(cap) : null },
+      body: { name, gender, capacity },
     });
     dormitories = res.items;
-    $("dormNames").value = "";
+    $("dormName").value = "";
     renderDorms();
-    showSuccess(names.length === 1 ? "Dormitory added." : `${names.length} dormitories added.`);
-  } catch (err) { showError(err.message); }
+    showSuccess(`${name} saved. You can now add the next dormitory.`);
+    $("dormName").focus();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    button.disabled = false;
+  }
 });
 $("dormBody").addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-del]");

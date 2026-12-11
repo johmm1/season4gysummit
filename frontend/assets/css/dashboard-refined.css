@@ -199,3 +199,119 @@ input:focus, select:focus, textarea:focus {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Medical alert summary card and expandable list */
+.medical-summary-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.medical-alert-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #fff0ed;
+  color: #b42318;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.medical-summary-copy {
+  color: var(--text-muted, #667085);
+  line-height: 1.6;
+  margin: 0;
+}
+.medical-alert-open {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(180,35,24,.22);
+  border-radius: 10px;
+  background: #fff8f6;
+  color: #9f241b;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.medical-alert-open:hover { background: #ffefeb; }
+.medical-alerts-modal[hidden] { display: none !important; }
+.medical-alerts-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.medical-alerts-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(16,24,40,.62);
+}
+.medical-alerts-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  max-height: min(85vh, 850px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0,0,0,.25);
+}
+.medical-alerts-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #eaecf0;
+}
+.medical-alerts-dialog-header h2 { margin: 0 0 6px; }
+.medical-alerts-dialog-header p { margin: 0; color: #667085; }
+.medical-alerts-close {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 10px;
+  background: #f2f4f7;
+  color: #344054;
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+.medical-alerts-list {
+  overflow-y: auto;
+  padding: 14px 20px 20px;
+}
+.medical-alerts-list .medical-alert {
+  padding: 14px;
+  margin: 0 0 12px;
+  border: 1px solid #f0c6c6;
+  border-left: 4px solid #c0392b;
+  border-radius: 10px;
+  background: #fffdfc;
+}
+.medical-alert-person {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.medical-alert-person span { color: #667085; }
+.medical-alert-details { display: grid; gap: 6px; margin-top: 10px; }
+.medical-alert-emergency { margin-top: 10px; }
+body.medical-alerts-open { overflow: hidden; }
+@media (max-width: 600px) {
+  .medical-alerts-modal { padding: 8px; }
+  .medical-alerts-dialog { max-height: 92vh; border-radius: 14px; }
+  .medical-alerts-dialog-header, .medical-alerts-list { padding-left: 14px; padding-right: 14px; }
+}

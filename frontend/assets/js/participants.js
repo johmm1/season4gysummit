@@ -12,7 +12,7 @@ let pendingDeleteId = null;
 if (admin) {
   wireLogoutButton();
   await loadParishOptions();
-  await loadParticipants();
+  await Promise.all([loadParticipants(), loadParticipantSummary()]);
   wireFilters();
   await loadPageSettings(ACCOUNT_FORMS);
   wireSettingsFileUploads();
@@ -61,7 +61,6 @@ async function loadParticipants(page = 1) {
 
     const { items, total, totalPages } = await apiFetch(`/admin/participants?${params}`);
     renderTable(items);
-    renderCounts(items, total);
     renderPagination(totalPages, page);
   } catch (err) {
     showError(err.message || "Could not load participants.");
@@ -106,12 +105,18 @@ function renderTable(items) {
   });
 }
 
-function renderCounts(items, total) {
-  setText("totalParticipants", total);
-  setText("maleParticipants", items.filter((i) => i.gender === "MALE").length);
-  setText("femaleParticipants", items.filter((i) => i.gender === "FEMALE").length);
-  setText("pendingParticipants", items.filter((i) => !i.attendances?.some((a) => a.type === "CHECK_IN")).length);
-  setText("admittedParticipants", items.filter((i) => i.attendances?.some((a) => a.type === "CHECK_IN")).length);
+// Summary cards always use database-wide totals, never the current page of 25 rows.
+async function loadParticipantSummary() {
+  try {
+    const stats = await apiFetch("/admin/dashboard/stats");
+    setText("totalParticipants", stats.totalUsers ?? 0);
+    setText("maleParticipants", stats.maleParticipants ?? 0);
+    setText("femaleParticipants", stats.femaleParticipants ?? 0);
+    setText("admittedParticipants", stats.totalCheckIns ?? 0);
+    setText("pendingParticipants", stats.pendingAdmissions ?? Math.max(0, (stats.totalUsers || 0) - (stats.totalCheckIns || 0)));
+  } catch (err) {
+    console.error("Could not load participant totals:", err.message);
+  }
 }
 
 function renderPagination(totalPages, page) {

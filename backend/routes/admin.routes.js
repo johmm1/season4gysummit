@@ -48,9 +48,11 @@ router.post(
 router.get(
   "/dashboard/stats",
   asyncHandler(async (_req, res) => {
-    const [totalUsers, confirmedRegistrations, totalCongregations, totalCheckIns, byParish] =
+    const [totalUsers, maleParticipants, femaleParticipants, confirmedRegistrations, totalCongregations, totalCheckIns, byParish] =
       await Promise.all([
         User.count({ where: { role: "PARTICIPANT" } }),
+        User.count({ where: { role: "PARTICIPANT", gender: "MALE" } }),
+        User.count({ where: { role: "PARTICIPANT", gender: "FEMALE" } }),
         Registration.count({ where: { status: "CONFIRMED" } }),
         Church.count(),
         Attendance.count({ where: { type: "CHECK_IN" }, distinct: true, col: "userId" }),
@@ -66,9 +68,12 @@ router.get(
 
     res.json({
       totalUsers,
+      maleParticipants,
+      femaleParticipants,
       confirmedRegistrations,
       totalCongregations,
       totalCheckIns,
+      pendingAdmissions: Math.max(0, totalUsers - totalCheckIns),
       topPresbyteries: byParish.map((r) => ({
         presbytery: r.Parish?.name || "Unassigned",
         count: Number(r.get("count")),

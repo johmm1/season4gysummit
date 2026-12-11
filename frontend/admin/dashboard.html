@@ -609,53 +609,18 @@ Announcements will appear here.
 </div>
 
 <!-- ==========================================
-MEDICAL ALERTS
+MEDICAL ALERTS SUMMARY
 ========================================== -->
 
-<div class="dashboard-panel">
-
-<div class="panel-header">
-
-<h2>
-
-<i class="fa-solid fa-heart-pulse"></i>
-
-Medical Alerts
-
-</h2>
-
-<a href="participants.html">
-
-View
-
-<i class="fa-solid fa-arrow-right"></i>
-
-</a>
-
-</div>
-
-<div id="medicalAlerts">
-
-<div class="empty-state">
-
-<i class="fa-solid fa-heart-pulse"></i>
-
-<h3>
-
-No medical alerts
-
-</h3>
-
-<p>
-
-Participants with declared medical conditions will appear here.
-
-</p>
-
-</div>
-
-</div>
-
+<div class="dashboard-panel medical-summary-panel">
+  <div class="panel-header">
+    <h2><i class="fa-solid fa-heart-pulse"></i> Medical Alerts</h2>
+    <span class="medical-alert-count" id="medicalAlertsCount">0</span>
+  </div>
+  <p class="medical-summary-copy">Participants who have declared a medical condition, allergy, medication or additional medical need.</p>
+  <button type="button" class="medical-alert-open" id="openMedicalAlerts">
+    View medical alert list <i class="fa-solid fa-arrow-right"></i>
+  </button>
 </div>
 
 <!-- ==========================================
@@ -1336,6 +1301,23 @@ Send Notice
 </section>
 
 
+
+<!-- MEDICAL ALERTS DETAIL MODAL -->
+<div class="medical-alerts-modal" id="medicalAlertsModal" hidden>
+  <div class="medical-alerts-backdrop" data-close-medical-alerts></div>
+  <section class="medical-alerts-dialog" role="dialog" aria-modal="true" aria-labelledby="medicalAlertsTitle">
+    <div class="medical-alerts-dialog-header">
+      <div>
+        <h2 id="medicalAlertsTitle"><i class="fa-solid fa-heart-pulse"></i> Medical Alerts</h2>
+        <p><span id="medicalAlertsModalCount">0</span> participants require medical attention or awareness.</p>
+      </div>
+      <button type="button" class="medical-alerts-close" id="closeMedicalAlerts" aria-label="Close medical alerts"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="medicalAlertsList" class="medical-alerts-list">
+      <div class="empty-state"><p>Loading medical alerts…</p></div>
+    </div>
+  </section>
+</div>
 
 </main>
 

@@ -51,22 +51,27 @@ async function loadStats() {
 
 
 async function loadMedicalAlerts() {
-  const board = $("medicalAlerts");
-  if (!board) return;
+  const countEl = $("medicalAlertsCount");
+  const modalCountEl = $("medicalAlertsModalCount");
+  const list = $("medicalAlertsList");
+  if (!countEl || !list) return;
 
   try {
     const { alerts = [] } = await apiFetch("/admin/medical-alerts");
+    setText("medicalAlertsCount", alerts.length);
+    setText("medicalAlertsModalCount", alerts.length);
+
     if (!alerts.length) {
-      board.innerHTML = `
+      list.innerHTML = `
         <div class="empty-state">
           <i class="fa-solid fa-heart-pulse"></i>
           <h3>No medical alerts</h3>
-          <p>Participants with declared medical conditions will appear here.</p>
+          <p>No participants have declared medical conditions or additional medical needs.</p>
         </div>`;
       return;
     }
 
-    board.innerHTML = alerts.map((person) => {
+    list.innerHTML = alerts.map((person) => {
       const details = [
         person.medicalCondition ? `<div><strong>Condition:</strong> ${escapeHtml(person.medicalCondition)}</div>` : "",
         person.allergies ? `<div><strong>Allergies:</strong> ${escapeHtml(person.allergies)}</div>` : "",
@@ -76,23 +81,31 @@ async function loadMedicalAlerts() {
       ].filter(Boolean).join("");
 
       return `
-        <article class="medical-alert" style="padding:14px;margin:10px 0;border:1px solid #f0c6c6;border-left:4px solid #c0392b;border-radius:8px;">
-          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <article class="medical-alert">
+          <div class="medical-alert-person">
             <strong>${escapeHtml(person.fullName || "Participant")}</strong>
             <span>${escapeHtml(person.phone || "No phone recorded")}</span>
           </div>
-          <div style="display:grid;gap:5px;margin-top:9px;">${details || "<span>Medical attention requested; details not supplied.</span>"}</div>
-          ${person.emergencyContactName || person.emergencyContactPhone ? `<div style="margin-top:9px;"><strong>Emergency contact:</strong> ${escapeHtml(person.emergencyContactName || "Not named")} ${person.emergencyContactPhone ? `· ${escapeHtml(person.emergencyContactPhone)}` : ""}</div>` : ""}
+          <div class="medical-alert-details">${details || "<span>Medical attention requested; details not supplied.</span>"}</div>
+          ${person.emergencyContactName || person.emergencyContactPhone ? `<div class="medical-alert-emergency"><strong>Emergency contact:</strong> ${escapeHtml(person.emergencyContactName || "Not named")} ${person.emergencyContactPhone ? `· ${escapeHtml(person.emergencyContactPhone)}` : ""}</div>` : ""}
         </article>`;
     }).join("");
   } catch (err) {
     console.error("Could not load medical alerts:", err);
-    board.innerHTML = `
+    list.innerHTML = `
       <div class="empty-state" role="alert">
         <h3>Medical alerts unavailable</h3>
         <p>${escapeHtml(err.message || "Could not retrieve medical alerts. Please try again.")}</p>
       </div>`;
   }
+}
+
+function setMedicalAlertsModal(open) {
+  const modal = $("medicalAlertsModal");
+  if (!modal) return;
+  modal.hidden = !open;
+  document.body.classList.toggle("medical-alerts-open", open);
+  if (open) $("closeMedicalAlerts")?.focus();
 }
 
 async function loadFinanceSummary() {
@@ -137,4 +150,14 @@ function tickClock() {
 $("dashboardSearch")?.addEventListener("input", (e) => {
   const q = e.target.value.trim();
   if (q.length > 2) window.location.href = `participants.html?search=${encodeURIComponent(q)}`;
+});
+
+
+$("openMedicalAlerts")?.addEventListener("click", () => setMedicalAlertsModal(true));
+$("closeMedicalAlerts")?.addEventListener("click", () => setMedicalAlertsModal(false));
+$("medicalAlertsModal")?.addEventListener("click", (event) => {
+  if (event.target.matches("[data-close-medical-alerts]")) setMedicalAlertsModal(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setMedicalAlertsModal(false);
 });

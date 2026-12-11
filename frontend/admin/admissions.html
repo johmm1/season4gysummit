@@ -77,26 +77,25 @@
   <div class="desk-split">
     <div class="desk-card">
       <div class="desk-card-head">
-        <h2>Add dormitories</h2>
-        <p>Type one dormitory name per line. Capacity is optional.</p>
+        <h2>Add a dormitory</h2>
+        <p>Save each dormitory separately, then enter the next one.</p>
       </div>
-      <label class="desk-label" for="dormNames">Names</label>
-      <textarea id="dormNames" rows="5" placeholder="Example:&#10;Mama Ngina Hostel&#10;Kenyatta House"></textarea>
+      <label class="desk-label" for="dormName">Dormitory name</label>
+      <input id="dormName" type="text" maxlength="80" placeholder="e.g. Mama Ngina Hostel" required>
       <div class="desk-row">
         <div>
-          <label class="desk-label" for="dormGender">For</label>
-          <select id="dormGender">
-            <option value="MIXED">Everyone</option>
-            <option value="MALE">Males only</option>
-            <option value="FEMALE">Females only</option>
+          <label class="desk-label" for="dormGender">Gender accommodated</label>
+          <select id="dormGender" required>
+            <option value="MALE">Boys</option>
+            <option value="FEMALE">Girls</option>
           </select>
         </div>
         <div>
-          <label class="desk-label" for="dormCapacity">Beds each</label>
-          <input id="dormCapacity" type="number" min="1" placeholder="No limit">
+          <label class="desk-label" for="dormCapacity">Capacity (beds)</label>
+          <input id="dormCapacity" type="number" min="1" max="5000" step="1" placeholder="Enter capacity" required>
         </div>
       </div>
-      <button class="desk-btn primary" id="addDorms" type="button"><i class="fa-solid fa-plus"></i> Add dormitories</button>
+      <button class="desk-btn primary" id="addDorms" type="button"><i class="fa-solid fa-plus"></i> Save dormitory</button>
     </div>
 
     <div class="desk-card">

@@ -208,27 +208,20 @@ function wireFilters() {
 }
 
 
-function exportParticipantsCsv() {
-  const rows = [["Admission Code", "Name", "Parish", "Gender", "Age", "Phone", "Medical Information", "Registration Status", "Admission Pass"]];
-  document.querySelectorAll("#participantsTable tbody tr").forEach((tr) => {
-    const cells = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
-    if (cells.length >= 10) rows.push(cells.slice(1, 10));
-  });
-  if (rows.length === 1) return showError("No participant rows to export.");
-  const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
-  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "y-summit-participants.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
+// Export the complete latest participant result set (not just the visible 25-row page) as PDF.
+async function exportAllFilteredParticipantsPdf() {
+  const button = $("exportParticipantsPdf");
+  const originalLabel = button?.innerHTML;
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing PDF...';
+  }
 
-$("exportParticipantsCsv")?.addEventListener("click", exportParticipantsCsv);
-
-async function exportAllFilteredParticipantsCsv() {
   try {
+    if (!window.jspdf?.jsPDF) {
+      throw new Error("The PDF generator could not load. Check your internet connection and try again.");
+    }
+
     const params = new URLSearchParams({ page: "1", pageSize: "100" });
     const search = $("participantSearch")?.value.trim();
     const values = {
@@ -243,42 +236,90 @@ async function exportAllFilteredParticipantsCsv() {
       attendance: $("filterAttendance")?.value,
     };
     if (search) params.set("search", search);
-    Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
+    Object.entries(values).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
 
     const first = await apiFetch(`/admin/participants?${params}`);
-    const items = [...(first.items || [])];
-    for (let page = 2; page <= (first.totalPages || 1); page++) {
+    const participants = [...(first.items || [])];
+    const totalPages = Number(first.totalPages || 1);
+
+    for (let page = 2; page <= totalPages; page += 1) {
       params.set("page", String(page));
       const next = await apiFetch(`/admin/participants?${params}`);
-      items.push(...(next.items || []));
+      participants.push(...(next.items || []));
     }
-    if (!items.length) return showError("No participants match the selected filters.");
 
-    const rows = [["Admission Pass", "Full Name", "Parish", "Gender", "Age", "Phone", "Medical Information", "Registration Status", "Pass Status", "Attendance"]];
-    items.forEach((u) => rows.push([
-      u.admissionCard?.cardNumber || "",
-      u.fullName || "",
-      u.Parish?.name || u.Church?.name || "",
-      u.gender || "",
-      u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "",
-      u.phone || "",
-      u.medicalCondition || "None",
+    if (!participants.length) {
+      showError("No participants match the selected filters.");
+      return;
+    }
+
+    const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const generatedAt = new Date().toLocaleString("en-KE", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Africa/Nairobi",
+    });
+    const body = participants.map((u, index) => [
+      index + 1,
+      u.admissionCard?.cardNumber || "—",
+      u.fullName || "—",
+      u.Parish?.name || u.Church?.name || "—",
+      u.gender || "—",
+      u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "—",
+      u.phone || "—",
       u.registration?.status || "—",
       u.admissionCard?.isRevoked ? "Revoked" : u.admissionCard ? "Issued" : "Not issued",
       u.attendances?.some((a) => a.type === "CHECK_IN") ? "Checked in" : "Not checked in",
-    ]));
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
-    const url = URL.createObjectURL(new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "y-summit-filtered-participants.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    ]);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
+    doc.setFontSize(12);
+    doc.text("Registered Participants", 14, 22);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Total participants: ${participants.length}`, 14, 29);
+    doc.text(`Generated: ${generatedAt} (EAT)`, 14, 34);
+
+    if (typeof doc.autoTable !== "function") {
+      throw new Error("The PDF table component could not load. Refresh the page and try again.");
+    }
+
+    doc.autoTable({
+      startY: 39,
+      head: [[
+        "#", "Admission Code", "Full Name", "Parish", "Gender",
+        "Age", "Phone", "Registration", "Admission", "Attendance",
+      ]],
+      body,
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak" },
+      headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold" },
+      alternateRowStyles: { fillColor: [248, 244, 238] },
+      margin: { top: 39, right: 10, bottom: 15, left: 10 },
+      didDrawPage: () => {
+        const pageNumber = doc.internal.getNumberOfPages();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        doc.setFontSize(8);
+        doc.text("Y-Summit 2026 • Participants Registry", 10, pageHeight - 7);
+        doc.text(`Page ${pageNumber}`, doc.internal.pageSize.getWidth() - 10, pageHeight - 7, { align: "right" });
+      },
+    });
+
+    doc.save(`y-summit-participants-${new Date().toISOString().slice(0, 10)}.pdf`);
+    showSuccess(`PDF downloaded: ${participants.length} participants.`);
   } catch (err) {
-    showError(err.message || "Could not export the filtered participant list.");
+    showError(err.message || "Could not export the participant PDF.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.innerHTML = originalLabel || '<i class="fa-solid fa-file-pdf"></i> Download Participants PDF';
+    }
   }
 }
 
-$("exportParticipantsExcel")?.addEventListener("click", exportAllFilteredParticipantsCsv);
+$("exportParticipantsPdf")?.addEventListener("click", exportAllFilteredParticipantsPdf);
 $("printParticipantsList")?.addEventListener("click", () => window.print());
-

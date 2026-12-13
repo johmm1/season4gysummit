@@ -472,19 +472,11 @@ EXPORT BUTTONS
 
 <div class="toolbar-right">
 
-<button class="secondary-btn" id="exportParticipantsCsv">
+<button class="primary-btn" id="exportParticipantsPdf" type="button">
 
-<i class="fa-solid fa-file-csv"></i>
+<i class="fa-solid fa-file-pdf"></i>
 
-Download CSV
-
-</button>
-
-<button class="secondary-btn" id="exportParticipantsExcel">
-
-<i class="fa-solid fa-file-csv"></i>
-
-Download All Filtered
+Download Participants PDF
 
 </button>
 
@@ -1100,6 +1092,8 @@ FOOTER
 
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script type="module" src="../assets/js/participants.js"></script>
 
 <script src="../assets/js/admin-nav.js"></script>

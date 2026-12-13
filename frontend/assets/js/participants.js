@@ -269,6 +269,7 @@ async function exportAllFilteredParticipantsPdf() {
       u.gender || "—",
       u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "—",
       u.phone || "—",
+      u.medicalCondition || "None",
       u.registration?.status || "—",
       u.admissionCard?.isRevoked ? "Revoked" : u.admissionCard ? "Issued" : "Not issued",
       u.attendances?.some((a) => a.type === "CHECK_IN") ? "Checked in" : "Not checked in",
@@ -292,7 +293,7 @@ async function exportAllFilteredParticipantsPdf() {
       startY: 39,
       head: [[
         "#", "Admission Code", "Full Name", "Parish", "Gender",
-        "Age", "Phone", "Registration", "Admission", "Attendance",
+        "Age", "Phone", "Medical Information", "Registration", "Admission", "Attendance",
       ]],
       body,
       theme: "grid",

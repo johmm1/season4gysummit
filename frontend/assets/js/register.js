@@ -148,6 +148,25 @@ if (dobField) {
 // ---- Final submission ----
 
 const form = $("registerForm");
+const duplicatePhoneNotice = $("phoneAlreadyUsedNotice");
+
+$("changeDuplicatePhoneBtn")?.addEventListener("click", () => {
+  const steps = [...document.querySelectorAll(".form-step")];
+  const indicators = [...document.querySelectorAll(".step")];
+  steps.forEach((step) => { step.style.display = "none"; step.classList.remove("active"); });
+  indicators.forEach((step) => step.classList.remove("active"));
+  if (steps[0]) {
+    steps[0].style.display = "block";
+    steps[0].classList.add("active");
+  }
+  indicators[0]?.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  $("phone")?.focus({ preventScroll: true });
+});
+
+$("phone")?.addEventListener("input", () => {
+  if (duplicatePhoneNotice) duplicatePhoneNotice.hidden = true;
+});
 form?.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -230,7 +249,17 @@ form?.addEventListener("submit", async (e) => {
     if (submitBtn) submitBtn.innerHTML = "Account Created";
     setTimeout(() => { window.location.href = "participant/dashboard.html"; }, 1400);
   } catch (err) {
-    showError(err.message || "Registration failed. Please try again.");
+    const isDuplicatePhone = err.status === 409
+      && /phone/i.test(err.message || "")
+      && /(already|registered|in use)/i.test(err.message || "");
+
+    if (isDuplicatePhone && duplicatePhoneNotice) {
+      duplicatePhoneNotice.hidden = false;
+      duplicatePhoneNotice.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      showError(err.message || "Registration failed. Please try again.");
+    }
+
     if (submitBtn) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = submitBtn.dataset.originalText;

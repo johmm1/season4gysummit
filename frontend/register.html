@@ -73,7 +73,7 @@
 <div class="form-group"><label>Gender</label><select id="gender" required><option value="">Select Gender</option><option>MALE</option><option>FEMALE</option></select></div>
 <div class="form-group"><label>Date of Birth</label><input type="date" id="dob" required><small style="display:block;margin-top:6px;color:#667085;">Registration is open to participants aged 11 to 40 years only.</small></div>
 <div class="form-group"><label>National ID / Passport Number <span class="optional-label">(Optional)</span></label><input type="text" id="idNumber" placeholder="ID Number (optional)" autocomplete="off"><small style="display:block;margin-top:6px;color:#667085;">You can leave this blank and complete registration without an ID card number.</small></div>
-<div class="form-group"><label>Phone Number</label><input type="tel" id="phone" placeholder="07XXXXXXXX" required><small style="display:block;margin-top:6px;color:#667085;">Must be different for every participant. No phone? Use a parent’s or guardian’s number.</small></div>
+<div class="form-group"><label for="phone">Phone Number</label><input type="tel" id="phone" placeholder="07XXXXXXXX" autocomplete="tel" required><small style="display:block;margin-top:6px;color:#667085;">Each participant must have a different phone number. If the participant does not have one, use a parent’s or guardian’s number that is not already registered.</small></div>
 <div class="form-group"><label>Email Address</label><input type="email" id="email" placeholder="example@email.com" required><small style="display:block;margin-top:6px;color:#667085;">The same email can be used for more than one participant (for example a parent or chairperson registering youths).</small></div>
 </div>
 <div class="form-navigation"><div></div><button type="button" class="btn btn-primary" id="next1">Next <i class="fa-solid fa-arrow-right"></i></button></div>
@@ -114,6 +114,17 @@
 
 <div class="form-step" id="step3" style="display:none;">
 <h2>Step 3: Create Your Participant Account</h2>
+<div id="phoneAlreadyUsedNotice" role="alert" aria-live="assertive" hidden style="border:1px solid #e0a13a;background:#fff8e8;color:#593b0b;border-radius:10px;padding:16px;margin:0 0 18px;">
+  <h3 style="margin:0 0 8px;font-size:17px;">This phone number is already registered</h3>
+  <p style="margin:0 0 10px;line-height:1.5;">A participant account is already using this number, so we cannot use it for another registration.</p>
+  <p style="margin:0 0 12px;line-height:1.5;"><strong>If this is your own account:</strong> sign in using your username, email or phone number. If you cannot remember your password, use the password reset link.</p>
+  <p style="margin:0 0 12px;line-height:1.5;"><strong>If you are registering another participant:</strong> go back and enter a different phone number for that participant. If they do not have a phone, use a parent’s or guardian’s number only if it is not already linked to another participant.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+    <a href="login.html" class="btn btn-primary" style="text-decoration:none;">Go to Login</a>
+    <button type="button" id="changeDuplicatePhoneBtn" class="btn btn-outline">Change Phone Number</button>
+    <a href="forgot-password.html">Forgot password?</a>
+  </div>
+</div>
 <div class="form-grid">
 <div class="form-group full-width"><label for="username">Choose a Username</label><input type="text" id="username" name="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" autocomplete="username" placeholder="e.g. francis2026" required><small style="display:block;margin-top:6px;color:#667085;">Use 3–24 letters, numbers or underscores, with no spaces. Your username must be unique and can be used to log in.</small></div>
 <div class="form-group full-width"><label>Profile Photo <span class="optional-label">(Optional)</span></label><input type="file" id="profilePhoto" accept="image/*"><small style="display:block;margin-top:6px;color:#667085;">Adding a profile photo is optional. You can upload one later from your participant profile.</small></div>
@@ -164,6 +175,6 @@ password.addEventListener("keyup", () => {
   password.style.borderColor = password.value.length < 8 ? "red" : "green";
 });
 </script>
-<script type="module" src="assets/js/register.js"></script>
+<script type="module" src="assets/js/register.js?v=phone-duplicate-guidance-20261213"></script>
 </body>
 </html>

@@ -81,6 +81,7 @@ function renderTable(items) {
         <td><img src="${escapeHtml(u.avatarUrl || "../assets/images/default-user.png")}" alt="" class="participant-thumb" /></td>
         <td>${escapeHtml(u.admissionCard?.cardNumber || "—")}</td>
         <td>${escapeHtml(u.fullName)}</td>
+        <td>${escapeHtml(u.username || "—")}</td>
         <td>${escapeHtml(u.Parish?.name || u.Church?.name || "—")}</td>
         <td>${escapeHtml(u.gender || "—")}</td>
         <td>${u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "—"}</td>
@@ -133,6 +134,7 @@ async function openDrawer(id) {
   try {
     const { user } = await apiFetch(`/admin/participants/${id}`);
     setText("drawerName", user.fullName);
+    setText("drawerUsername", user.username || "—");
     setText("drawerEmail", user.email);
     setText("drawerPhone", user.phone);
     setText("drawerParish", user.Parish?.name || user.Church?.name || "—");
@@ -265,6 +267,7 @@ async function exportAllFilteredParticipantsPdf() {
       index + 1,
       u.admissionCard?.cardNumber || "—",
       u.fullName || "—",
+      u.username || "—",
       u.Parish?.name || u.Church?.name || "—",
       u.gender || "—",
       u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "—",
@@ -292,7 +295,7 @@ async function exportAllFilteredParticipantsPdf() {
     doc.autoTable({
       startY: 39,
       head: [[
-        "#", "Admission Code", "Full Name", "Parish", "Gender",
+        "#", "Admission Code", "Full Name", "Username", "Parish", "Gender",
         "Age", "Phone", "Medical Information", "Registration", "Admission", "Attendance",
       ]],
       body,

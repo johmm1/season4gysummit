@@ -97,10 +97,10 @@ async function findAccounts(identifier) {
   const id = String(identifier || "").trim();
   if (!id) return [];
   if (id.includes("@")) return User.findAll({ where: { email: id.toLowerCase() }, order: [["createdAt", "ASC"]], limit: 25 });
-  if (/^[a-z0-9_]{3,24}$/i.test(id)) {
-    const byUsername = await User.findOne({ where: { username: id.toLowerCase() } });
-    if (byUsername) return [byUsername];
-  }
+  // Usernames may contain Unicode characters, emojis and symbols. Try an
+  // exact normalized username lookup before falling back to phone matching.
+  const byUsername = await User.findOne({ where: { username: id.toLowerCase() } });
+  if (byUsername) return [byUsername];
   const user = await User.findOne({ where: { phone: normalizePhone(id) } });
   return user ? [user] : [];
 }
@@ -109,7 +109,7 @@ const PHONE_TAKEN = "This phone number is already registered to another particip
 
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
-  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
+  username: z.string().trim().min(1).max(24).refine((value) => Array.from(value).length >= 1 && Array.from(value).length <= 24 && !/[\\s\\p{Cc}\\p{Cf}]/u.test(value), "Username must be 1–24 characters with no spaces."),
   email: z.string().email(),
   password: z.string().min(8),
   phone: z.string().min(9),

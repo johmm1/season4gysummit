@@ -109,7 +109,7 @@ const PHONE_TAKEN = "This phone number is already registered to another particip
 
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
-  username: z.string().trim().min(1).max(24).refine((value) => Array.from(value).length >= 1 && Array.from(value).length <= 24 && !/[\\s\\p{Cc}\\p{Cf}]/u.test(value), "Username must be 1–24 characters with no spaces."),
+  username: z.string().trim().min(1).max(24).refine((value) => Array.from(value).length >= 1 && Array.from(value).length <= 24 && !/[\s\p{Cc}\p{Cf}]/u.test(value), "Username must be 1–24 characters with no spaces."),
   email: z.string().email(),
   password: z.string().min(8),
   phone: z.string().min(9),

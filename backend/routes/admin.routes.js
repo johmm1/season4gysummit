@@ -50,15 +50,15 @@ router.get(
   asyncHandler(async (_req, res) => {
     const [totalUsers, maleParticipants, femaleParticipants, confirmedRegistrations, totalCongregations, totalCheckIns, byParish] =
       await Promise.all([
-        User.count({ where: { role: "PARTICIPANT" } }),
-        User.count({ where: { role: "PARTICIPANT", gender: "MALE" } }),
-        User.count({ where: { role: "PARTICIPANT", gender: "FEMALE" } }),
+        User.count({ where: { role: "PARTICIPANT", isSlotExempt: false } }),
+        User.count({ where: { role: "PARTICIPANT", gender: "MALE", isSlotExempt: false } }),
+        User.count({ where: { role: "PARTICIPANT", gender: "FEMALE", isSlotExempt: false } }),
         Registration.count({ where: { status: "CONFIRMED" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }] }),
         Church.count(),
         Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }], distinct: true, col: "userId" }),
         User.findAll({
           attributes: ["parishId", [fn("COUNT", col("User.id")), "count"]],
-          where: { role: "PARTICIPANT", parishId: { [Op.ne]: null } },
+          where: { role: "PARTICIPANT", isSlotExempt: false, parishId: { [Op.ne]: null } },
           include: [{ model: Parish, attributes: ["name"] }],
           group: ["parishId", "Parish.id"],
           order: [[fn("COUNT", col("User.id")), "DESC"]],
@@ -355,7 +355,7 @@ router.get(
     }
 
     const galleryBytes = (await GalleryItem.sum("bytes")) || 0;
-    const participantCount = await User.count({ where: { role: "PARTICIPANT" } });
+    const participantCount = await User.count({ where: { role: "PARTICIPANT", isSlotExempt: false } });
 
     const mem = process.memoryUsage();
     const totalMem = os.totalmem();

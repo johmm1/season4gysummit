@@ -16,27 +16,22 @@ const { Router } = require("express");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const { Op } = require("sequelize");
-const { SportsEvent, JudgeScore, DanceScore, User, SystemSetting } = require("../models");
+const { SportsEvent, JudgeScore, User, SystemSetting } = require("../models");
 const judging = require("../services/judgingService");
 const planner = require("../services/fixturePlanner");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { asyncHandler, ApiError } = require("../middleware/errorHandler");
 const { logAction } = require("../services/auditService");
-const { getForm } = require("../services/settingsService");
 const { normalizePhone } = require("../services/phoneUtils");
 
 const router = Router();
 const ADMINS = ["SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"];
 const SUPER_ADMINS = ["SUPER_ADMIN"];
 async function configuredCriteria() { const row = await SystemSetting.findByPk("judgingCriteria"); return row?.value || null; }
-async function criteriaFor(category, weights) { return judging.criteriaFor(category, weights, await configuredCriteria()); }
+async function criteriaFor(category) { return judging.criteriaFor(category, await configuredCriteria()); }
 async function assertJudgeAssignment(judge,event) { if (!judge || judge.role !== "JUDGE") throw new ApiError(403,"Judge account required."); if (!judge.judgingCategory || event.category !== judge.judgingCategory) throw new ApiError(403,`This account is assigned to ${judge.judgingCategory || "no category"} only.`); }
 
 const categorySchema = z.enum(judging.JUDGED_CATEGORIES);
-
-async function danceWeights() {
-  return getForm("danceScoringForm");
-}
 
 // ---------------------------- judge-facing ----------------------------
 
@@ -46,7 +41,7 @@ router.get(
   requireRole("JUDGE", ...ADMINS),
   asyncHandler(async (req, res) => {
     const category = categorySchema.parse(req.query.category);
-    res.json({ category, criteria: await criteriaFor(category, await danceWeights()), max: judging.MAX_PER_CRITERION });
+    res.json({ category, criteria: await criteriaFor(category), max: judging.MAX_PER_CRITERION });
   })
 );
 
@@ -66,7 +61,7 @@ router.get(
       include: [{ model: JudgeScore, as: "judgeScores", required: false, where: { judgeId: req.auth.userId } }],
       order: [["startsAt", "ASC"]],
     });
-    const weights = await danceWeights();
+
     const custom = await configuredCriteria();
 
     const items = events.map((e) => {
@@ -112,7 +107,7 @@ router.put(
     if (!event.teamHome || /TBD/i.test(event.teamHome)) throw new ApiError(409, "This performance doesn't have a team yet.");
 
     const body = scoreSchema.parse(req.body);
-    const criteria = await criteriaFor(event.category, await danceWeights());
+    const criteria = await criteriaFor(event.category);
     const check = judging.validateMarks(criteria, body.scores);
     if (!check.ok) throw new ApiError(400, check.error);
     const total = judging.computeTotal(criteria, check.scores);
@@ -207,17 +202,17 @@ router.get(
     const event = await SportsEvent.findByPk(req.params.id, {
       include: [
         { model: JudgeScore, as: "judgeScores", required: false, include: [{ model: User, as: "judge", attributes: ["id", "fullName"] }] },
-        { model: DanceScore, as: "danceScores", required: false },
+
       ],
     });
     if (!event || !judging.isJudged(event.category)) throw new ApiError(404, "Performance not found.");
-    const weights = await danceWeights();
+
     res.json({
       team: event.teamHome,
       category: event.category,
-      criteria: await criteriaFor(event.category, weights),
+      criteria: await criteriaFor(event.category),
       marks: event.judgeScores.map((s) => ({ judge: s.judge?.fullName || "Judge", scores: s.scores, total: Number(s.total), comments: s.comments })),
-      average: judging.eventAverage(event, weights),
+      average: judging.eventAverage(event),
     });
   })
 );
@@ -233,16 +228,16 @@ router.get(
   requireAuth,
   requireRole(...ADMINS),
   asyncHandler(async (req, res) => {
-    const category = categorySchema.parse(req.query.category || "Dance");
+    const category = categorySchema.parse(req.query.category || "Folk Song");
     const events = await SportsEvent.findAll({
       where: { category },
       include: [
         { model: JudgeScore, as: "judgeScores", required: false, include: [{ model: User, as: "judge", attributes: ["id", "fullName"] }] },
-        { model: DanceScore, as: "danceScores", required: false },
+
       ],
       order: [["startsAt", "ASC"]],
     });
-    const weights = await danceWeights();
+
     const activeJudges = await User.count({ where: { role: "JUDGE", isActive: true, judgingCategory: category } });
 
     const rows = events
@@ -256,7 +251,7 @@ router.get(
         judgesExpected: activeJudges,
         // each judge's own total, so the average can be checked at a glance
         marks: (e.judgeScores || []).map((s) => ({ judge: s.judge?.fullName || "Judge", total: Number(s.total) })),
-        average: judging.eventAverage(e, weights),
+        average: judging.eventAverage(e),
       }));
 
     const rank = (list) => {
@@ -295,6 +290,6 @@ router.get(
   })
 );
 
-router.get("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(_req,res)=>{const custom=await configuredCriteria(),weights=await danceWeights(),criteria={};for(const category of judging.JUDGED_CATEGORIES)criteria[category]=judging.criteriaFor(category,weights,custom);res.json({criteria,max:judging.MAX_PER_CRITERION});}));
+router.get("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(_req,res)=>{const custom=await configuredCriteria(),criteria={};for(const category of judging.JUDGED_CATEGORIES)criteria[category]=judging.criteriaFor(category,custom);res.json({criteria,max:judging.MAX_PER_CRITERION});}));
 router.put("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(req,res)=>{const schema=z.object({criteria:z.record(z.array(z.object({key:z.string().min(1).max(40),label:z.string().min(2).max(120),weight:z.number().positive().max(100)})).min(1))});const body=schema.parse(req.body);for(const category of judging.JUDGED_CATEGORIES){const rows=body.criteria[category];if(!rows?.length||Math.abs(rows.reduce((sum,x)=>sum+x.weight,0)-100)>0.0001)throw new ApiError(400,`${category} criteria must add up to exactly 100%.`);if(new Set(rows.map(x=>x.key)).size!==rows.length)throw new ApiError(400,`${category} criteria keys must be unique.`);}await SystemSetting.upsert({key:"judgingCriteria",value:body.criteria});await logAction(req.auth.userId,"JUDGING_CRITERIA_UPDATED","sports",null,{categories:judging.JUDGED_CATEGORIES});res.json({saved:true});}));
 module.exports = router;

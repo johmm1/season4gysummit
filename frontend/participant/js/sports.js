@@ -182,7 +182,7 @@ function renderFixtures(events) {
   tbody.innerHTML = events
     .map((e) => {
       const { date, time } = eat(e.startsAt);
-      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
       const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(time);
       const statusClass = e.status === "COMPLETED" ? "badge-success" : e.status === "ONGOING" ? "badge-danger" : e.status === "CANCELLED" ? "badge-outline" : "badge-warning";
       const roundTag = stageLabel(e);
@@ -353,7 +353,7 @@ function renderTimetableList() {
     .map((e) => {
       const who = e.teamAway ? `${e.teamHome || "TBD"} vs ${e.teamAway}` : e.teamHome || e.name;
       const score = e.status === "COMPLETED" && e.scoreHome !== null ? ` <strong>${e.scoreHome} - ${e.scoreAway}</strong>` : "";
-      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
       const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(e.time);
       const tag = `${e.category}${stageLabel(e) ? " · " + stageLabel(e) : ""}`;
       return `<div class="timetable-row ${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">

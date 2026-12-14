@@ -141,7 +141,11 @@ function renderPerson(p) {
     ${slotMeter(p.slots, p.parish?.name)}
     ${alerts.length ? `<div class="alert-box"><b><i class="fa-solid fa-triangle-exclamation"></i> Health &amp; care notes</b>${alerts.map(escapeHtml).join("<br>")}</div>` : ""}
 
-    <div class="step ${p.paid ? "done" : ""}"><div class="step-num">${p.paid ? "✓" : "!"}</div><div><h3>Payment status (read-only)</h3><p>${p.paid ? "Payment confirmed: " + formatKes(p.amountPaid ?? p.amountDue) : "Payment has not yet been confirmed by Finance."}</p></div></div>
+    <div class="step ${p.paid ? "done" : ""}"><div class="step-num">${p.paid ? "✓" : "1"}</div><div>
+      <h3>Payment status</h3>
+      <p>${p.paid ? "Marked as paid: " + formatKes(p.amountPaid ?? p.amountDue) : "If Finance has allocated slots to this parish, Admissions can mark this participant as paid. One slot will be used immediately."}</p>
+      ${p.paid ? "" : '<div class="step-actions"><button class="desk-btn primary" id="markPaidBtn" type="button"><i class="fa-solid fa-check"></i> Mark as paid</button></div>'}
+    </div></div>
 
     <div class="step ${p.dormitory ? "done" : ""}">
       <div class="step-num">${p.dormitory ? "✓" : "2"}</div>
@@ -163,11 +167,16 @@ function renderPerson(p) {
         <h3>Admission</h3>
         ${p.admitted
           ? `<p>Admitted${p.admittedAt ? " at " + new Date(p.admittedAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }) : ""}.</p>`
-          : `<p>${p.paid ? "Payment is confirmed. Complete check-in." : "Finance must confirm payment before admission."}</p>
+          : `<p>${p.paid ? "Slot reserved and payment marked. Complete check-in." : "Mark this participant as paid first. Admissions will use one of the parish's awarded slots."}</p>
              <div class="step-actions"><button class="desk-btn primary" id="admitBtn" type="button" ${p.paid ? "" : "disabled"}><i class="fa-solid fa-door-open"></i> Admit</button></div>`}
       </div>
     </div>`;
 
+  $("markPaidBtn")?.addEventListener("click", async () => {
+    if (!confirm("Mark " + p.fullName + " as paid and use one slot allocated to " + (p.parish?.name || "their parish") + "?")) return;
+    await act(`/admission/${p.id}/mark-paid`, {}, `${p.fullName} marked as paid. One parish slot has been used.`);
+    dormitories = [];
+  });
   $("assignDorm")?.addEventListener("click", () => {
     const v = $("dormSelect").value;
     act(`/admission/${p.id}/dormitory`, { dormitoryId: v ? Number(v) : null }, v ? "Dormitory assigned." : "Dormitory cleared.");

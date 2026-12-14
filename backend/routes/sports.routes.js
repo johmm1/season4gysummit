@@ -80,7 +80,7 @@ const ADVANCE_MAP = {
 };
 
 const bracketSchema = z.object({
-  category: z.string().min(2).max(60),
+  category: z.enum(["Football", "Volleyball"]),
   gender: z.enum(["MALE", "FEMALE", "MIXED"]).default("MIXED"),
   venue: z.string().min(2).max(120),
   teams: z.array(z.string().min(1).max(80)).refine((t) => [2, 4].includes(t.length), {
@@ -414,7 +414,7 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const category = req.query.category;
-    if (!category) throw new ApiError(400, "category query param is required");
+    if (!["Football", "Volleyball"].includes(category)) throw new ApiError(400, "Choose Football or Volleyball.");
 
     const winPoints = 3;
     const drawPoints = 1;
@@ -454,7 +454,7 @@ router.get(
 //                            them over the event days (preview or save)
 // POST /advance-from-groups  once group fixtures/heats are done, put the
 //                            qualifiers into the knockout / final slots
-// GET  /groups               group tables (or heat rankings for Dance)
+// GET  /groups               group tables for Football and Volleyball
 // GET  /schedule             every fixture grouped by event day
 
 const PLAN_CATEGORIES = ["Football", "Volleyball"];

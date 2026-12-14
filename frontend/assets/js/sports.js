@@ -105,8 +105,18 @@ async function initTeamRosters() {
   $("awardCertificatesBtn")?.addEventListener("click", awardChampionCertificates);
   $("refreshParishes")?.addEventListener("click", loadParishesOverview);
 
+  // Repair missing parish teams before rendering counts and roster controls.
+  // The endpoint is idempotent and preserves existing roster/team details.
+  try {
+    const provisioned = await apiFetch("/sports/teams/ensure", { method: "POST" });
+    console.info("Sports parish teams ready:", provisioned);
+  } catch (err) {
+    showError(err.message || "Could not prepare parish sports teams.");
+  }
+
   await loadTeamsOverview();
   await loadParishesOverview();
+  await loadSportsDashboardStats();
 }
 
 async function loadParishesOverview() {

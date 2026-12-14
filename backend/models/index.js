@@ -34,7 +34,7 @@ const User = sequelize.define("User", {
   username: { type: DataTypes.STRING(24), allowNull: true, unique: true },
   // Email is NOT unique: a chairperson or parent may register several youths
   // under one address. The phone number is the unique identity.
-  email: { type: DataTypes.STRING(160), allowNull: false, validate: { isEmail: true } },
+  email: { type: DataTypes.STRING(160), allowNull: true, validate: { isEmail: true } },
   phone: { type: DataTypes.STRING(20), allowNull: false, unique: true },
   whatsappStatus: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "UNKNOWN" },
   whatsappChannelJoined: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },

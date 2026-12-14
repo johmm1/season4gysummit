@@ -56,10 +56,11 @@ if (user) {
   if (photo && user.avatarUrl) photo.src = user.avatarUrl;
   hideUnsupportedSections();
   clearFixturePlaceholders();
+  // Wire navigation immediately; API latency must never disable sport tabs.
+  wireSportTabs();
+  wireControls();
   await loadFixtures();
   await loadTimetable();
-  wireControls();
-  wireSportTabs();
   // Keep participant fixtures in sync with the database without manual refresh.
   window.setInterval(() => {
     loadFixtures();
@@ -71,17 +72,28 @@ if (user) {
 }
 
 function wireSportTabs() {
-  document.querySelectorAll(".sport-tab[data-sport]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".sport-tab").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeSport = SPORT_NAMES[btn.dataset.sport] || btn.dataset.sport;
-      updateGroupFilterLabels();
-      applyFilters();
-      renderStandings(allEvents);
-      renderBracket(allEvents);
-      renderDanceSchedule(allEvents);
+  const tabs = document.querySelector(".sports-tabs");
+  if (!tabs || tabs.dataset.sportTabsWired === "true") return;
+  tabs.dataset.sportTabsWired = "true";
+  tabs.addEventListener("click", (event) => {
+    const btn = event.target.closest(".sport-tab[data-sport]");
+    if (!btn || !tabs.contains(btn)) return;
+    const sport = SPORT_NAMES[btn.dataset.sport];
+    if (!sport) return;
+    activeSport = sport;
+    tabs.querySelectorAll(".sport-tab[data-sport]").forEach((tab) => {
+      const selected = tab === btn;
+      tab.classList.toggle("active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
     });
+    // Re-render from the latest available data without waiting for a request.
+    updateGroupFilterLabels();
+    applyFilters();
+    renderStandings(allEvents);
+    renderBracket(allEvents);
+    renderDanceSchedule(allEvents);
+    // Refresh the selected sport in the background; navigation remains instant.
+    loadFixtures(sport);
   });
 }
 

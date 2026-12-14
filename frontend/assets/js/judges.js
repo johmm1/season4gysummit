@@ -197,7 +197,7 @@ async function loadJudges() {
   try {
     const { judges } = await apiFetch("/judging/judges");
     $("judgesTable").innerHTML = judges.length
-      ? `<table class="judge-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Marked</th><th>Status</th><th></th></tr></thead><tbody>${judges
+      ? `<table class="judge-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Marked</th><th>Status</th><th></th></tr></thead><tbody>${[...judges].sort((a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""), "en", { sensitivity: "base" }))
           .map(
             (j) => `<tr data-id="${escapeHtml(j.id)}">
               <td>${escapeHtml(j.fullName)}</td><td>${escapeHtml(j.email)}</td><td>${escapeHtml(j.phone)}</td><td>${j.marked}</td>

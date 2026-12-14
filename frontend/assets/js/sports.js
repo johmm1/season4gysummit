@@ -76,7 +76,7 @@ async function initTeamRosters() {
   try {
     const { items } = await apiFetch("/structure/parishes");
     const participatingParishIds = new Set([1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15]);
-    parishes = items.filter((p) => participatingParishIds.has(Number(p.id)));
+    parishes = items.filter((p) => participatingParishIds.has(Number(p.id))).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" }));
     const parishSelect = $("parish");
     if (parishSelect) {
       parishSelect.innerHTML =
@@ -115,7 +115,7 @@ async function loadParishesOverview() {
   try {
     const { items } = await apiFetch("/structure/parishes/overview");
     const participatingParishIds = new Set([1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15]);
-    const sportsParishes = items.filter((p) => participatingParishIds.has(Number(p.id)));
+    const sportsParishes = items.filter((p) => participatingParishIds.has(Number(p.id))).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" }));
     if (!sportsParishes.length) {
       tbody.innerHTML = `<tr><td colspan="11">No parishes found.</td></tr>`;
       return;
@@ -239,7 +239,8 @@ function renderPlayersTable(members) {
     return;
   }
 
-  tbody.innerHTML = members
+  const alphabeticalMembers = [...members].sort((a, b) => String(a.user?.fullName || "").localeCompare(String(b.user?.fullName || ""), "en", { sensitivity: "base" }));
+  tbody.innerHTML = alphabeticalMembers
     .map(
       (m, i) => `
       <tr data-user="${m.user.id}">
@@ -271,7 +272,7 @@ async function loadPlayerPicker(parishId) {
   try {
     const { items } = await apiFetch(`/admin/participants?parishId=${parishId}&pageSize=100`);
     const onTeam = new Set(currentMembers.map((m) => m.user.id));
-    const available = items.filter((u) => !onTeam.has(u.id));
+    const available = items.filter((u) => !onTeam.has(u.id)).sort((a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""), "en", { sensitivity: "base" }));
     picker.innerHTML =
       '<option value="">Select a participant…</option>' +
       available.map((u) => `<option value="${u.id}">${escapeHtml(u.fullName)}</option>`).join("");
@@ -389,7 +390,8 @@ async function loadTeamsOverview(category) {
 
     const champions = await computeChampions();
 
-    tbody.innerHTML = teams
+    const alphabeticalTeams = [...teams].sort((a, b) => String(a.category || "").localeCompare(String(b.category || ""), "en", { sensitivity: "base" }) || String(a.Parish?.name || a.name || "").localeCompare(String(b.Parish?.name || b.name || ""), "en", { sensitivity: "base" }));
+    tbody.innerHTML = alphabeticalTeams
       .map((t) => {
         const isChampion = champions[t.category] === t.name;
         return `

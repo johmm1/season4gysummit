@@ -74,7 +74,8 @@ function renderTable(items) {
   if (!table) return;
   const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
 
-  tbody.innerHTML = items
+  const alphabeticalItems = [...items].sort((a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""), "en", { sensitivity: "base" }));
+  tbody.innerHTML = alphabeticalItems
     .map(
       (u) => `
       <tr data-id="${u.id}">
@@ -288,7 +289,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       timeZone: "Africa/Nairobi",
     });
     // Privacy-first export: participant PDFs contain names and parishes only.
-    const body = participants.map((u) => [
+    const body = [...participants].sort((a, b) => String(a.fullName || "").localeCompare(String(b.fullName || ""), "en", { sensitivity: "base" })).map((u) => [
       u.fullName || "—",
       u.Parish?.name || u.Church?.name || "—",
     ]);

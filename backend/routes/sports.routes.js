@@ -255,7 +255,7 @@ router.get(
       where,
       include: [
         { model: Parish, attributes: ["id", "name"] },
-        { model: SportsTeamMember, as: "members", attributes: ["id"] },
+        { model: SportsTeamMember, as: "members", attributes: ["id", "userId"] },
       ],
       order: [["category", "ASC"], ["name", "ASC"]],
     });

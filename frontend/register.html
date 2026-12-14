@@ -171,6 +171,7 @@ function showStep(step, focusInvalid = false) {
     });
   }
 }
+window.showRegistrationStep = showStep;
 function validateStep(step) {
   const fields = [...(formSteps[step]?.querySelectorAll("input, select, textarea") || [])]
     .filter((field) => !field.disabled && field.willValidate);

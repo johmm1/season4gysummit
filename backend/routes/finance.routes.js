@@ -19,7 +19,7 @@ router.get("/parish-slots", asyncHandler(async (_req, res) => {
     Attendance.findAll({
       attributes: [[sequelize.col("user.parishId"), "parishId"], [sequelize.fn("COUNT", sequelize.fn("DISTINCT", sequelize.col("Attendance.userId"))), "count"]],
       include: [{ model: User, as: "user", attributes: [], where: { role: "PARTICIPANT" } }],
-      where: { type: "CHECK_IN" }, group: ["user.parishId"], raw: true,
+      where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }], group: ["user.parishId"], raw: true,
     }),
   ]);
   const allocationByParish = new Map(allocations.map((row) => [Number(row.code.slice("SYS-PARISH-SLOT-".length)), Number(row.totalSlots || 0)]));
@@ -41,7 +41,7 @@ router.put("/parish-slots/:parishId", asyncHandler(async (req, res) => {
   if (!parish) return res.status(404).json({ error: "Parish not found." });
   const key = slotKey(parish.id);
   const [admitted, existing] = await Promise.all([
-    Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId }, attributes: [] }] }),
+    Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId, isSlotExempt: false }, attributes: [] }] }),
     GroupBankReference.findOne({ where: { code: key } }),
   ]);
   if (totalSlots < admitted) return res.status(409).json({ error: "Allocation cannot be lower than the number already admitted (" + admitted + ")." });

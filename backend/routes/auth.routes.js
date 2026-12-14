@@ -110,7 +110,7 @@ const PHONE_TAKEN = "This phone number is already registered to another particip
 const registerSchema = z.object({
   fullName: z.string().min(2).max(120),
   username: z.string().trim().min(1).max(24).refine((value) => Array.from(value).length >= 1 && Array.from(value).length <= 24 && !/[\s\p{Cc}\p{Cf}]/u.test(value), "Username must be 1–24 characters with no spaces."),
-  email: z.string().email(),
+  email: z.union([z.string().trim().email(), z.literal("")]).nullish(),
   password: z.string().min(8),
   phone: z.string().min(9),
   presbyteryId: z.coerce.number().int().nullish(),
@@ -174,7 +174,7 @@ router.post(
     const passwordHash = await bcrypt.hash(body.password, 12);
     const createdAccount = await sequelize.transaction(async (t) => {
       const created = await User.create({
-        fullName: body.fullName, username, email: body.email.toLowerCase(), phone: normalizePhone(body.phone),
+        fullName: body.fullName, username, email: body.email ? body.email.toLowerCase() : null, phone: normalizePhone(body.phone),
         passwordHash, presbyteryId: body.presbyteryId, parishId: body.parishId,
         churchId: body.churchId,
         otherPresbyteryName: body.presbyteryChoice === "other" ? body.otherPresbyteryName : null,
@@ -192,7 +192,7 @@ router.post(
     });
     const { user, registration } = createdAccount;
     try {
-      await Promise.resolve(notify("notifyRegistration", "registrationTemplate", { email: user.email, phone: user.phone },
+      await Promise.resolve(notify("notifyRegistration", "registrationTemplate", { ...(user.email ? { email: user.email } : {}), phone: user.phone },
         "Y-Summit Season 4 2026 — Registration received",
         { name: user.fullName, ticketType: registration.ticketType, amountDue: registration.amountDue })).catch((err) => {
           console.error("[register] notification failed:", err.message);

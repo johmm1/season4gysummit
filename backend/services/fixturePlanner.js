@@ -292,6 +292,9 @@ const ROUND_LABEL = { SEMI: "Semi-Final", FINAL: "Final" };
  * qualify for two semi-finals, followed by third place and the final.
  */
 function planElevenChurchCup(options) {
+  const category = options.category || "Football";
+  if (!["Football", "Volleyball"].includes(category)) throw new Error(`The 11-parish cup does not support ${category}.`);
+  const cfg = CATEGORY_DEFAULTS[category];
   const teams = [...new Set(options.teams || [])];
   if (teams.length !== 11) throw new Error(`The 11-church cup requires exactly 11 football teams (found ${teams.length}).`);
   const days = pickGameDays(resolveDays(options));
@@ -310,15 +313,16 @@ function planElevenChurchCup(options) {
       pairedA.some(t => !poolA.includes(t)) || pairedB.some(t => !poolB.includes(t))) {
     throw new Error("Opening matchups must pair all six Pool A parishes once and four Pool B parishes once. The fifth Pool B parish is reserved for the best-loser play-off.");
   }
-  const venue = (options.venues && options.venues[0]) || "Main Pitch";
-  const duration = options.durationMin || FB_MIN;
-  const gender = options.gender || "MIXED";
+  const venue = (options.venues && options.venues[0]) || cfg.venues[0];
+  const duration = options.durationMin || cfg.durationMin;
+  const gender = options.gender || (category === "Volleyball" ? "FEMALE" : "MALE");
   const fixtures = [];
   const add = (slot, round, date, time, home, away, group, name) => fixtures.push({
-    name: name || `Football ${slot}`, category: "Football", gender, round,
+    name: name || `${category} ${slot}`, category, gender, round,
     group: group || null, bracketSlot: slot, teamHome: home || null, teamAway: away || null,
     venue, startsAt: eatDate(date, time), matchday: null,
   });
+  const label = category === "Football" ? "Football" : "Girls’ Volleyball";
   poolAMatches.forEach(([home,away], i) => add(`PA${i+1}`, "GROUP", tue, ["14:00","14:45","15:30"][i], home, away, "A", `Pool A — ${home} vs ${away}`));
   poolBMatches.forEach(([home,away], i) => add(`PB${i+1}`, "GROUP", tue, ["16:15","17:00"][i], home, away, "B", `Pool B — ${home} vs ${away}`));
   const poolBBye = poolB.find(team => !pairedB.includes(team));
@@ -329,7 +333,7 @@ function planElevenChurchCup(options) {
   add("THIRD","FINAL",fri,"14:00","Loser Semi-Final I","Loser Semi-Final II",null,"Third-Place Match");
   add("F","FINAL",fri,"15:15","Winner Semi-Final I","Winner Semi-Final II",null,"Final");
   return {
-    category:"Football", groupCount:2,
+    category, groupCount:2,
     groups:[{group:"A",teams:poolA},{group:"B",teams:poolB}],
     fixtures, days,
   };

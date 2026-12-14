@@ -152,6 +152,23 @@ function participantAgeFromDob(value) {
 }
 
 const dobField = $("dob");
+const dobPicker = $("dobPicker");
+$("openDobPicker")?.addEventListener("click", () => {
+  if (!dobPicker) return;
+  // showPicker is supported by modern mobile browsers; click is the fallback.
+  try {
+    if (typeof dobPicker.showPicker === "function") dobPicker.showPicker();
+    else dobPicker.click();
+  } catch {
+    dobPicker.click();
+  }
+});
+dobPicker?.addEventListener("change", () => {
+  if (!dobField || !dobPicker.value) return;
+  const [year, month, day] = dobPicker.value.split("-");
+  dobField.value = `${day}/${month}/${year}`;
+  dobField.setCustomValidity("");
+});
 if (dobField) {
   // Mobile numeric keyboards often omit the "/" key. Insert separators as
   // the participant types so DD/MM/YYYY works consistently on phones/tablets.

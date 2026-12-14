@@ -211,7 +211,7 @@ function wireFilters() {
 
 
 // Export the complete latest participant result set (not just the visible 25-row page) as PDF.
-async function exportAllFilteredParticipantsPdf(printOnly = false) {
+async function exportAllFilteredParticipantsPdf(printWindow = null) {
   const button = $("exportParticipantsPdf");
   const originalLabel = button?.innerHTML;
   if (button) {
@@ -301,9 +301,9 @@ async function exportAllFilteredParticipantsPdf(printOnly = false) {
       },
     });
 
-    if (printOnly) {
+    if (printWindow) {
       doc.autoPrint();
-      window.open(doc.output("bloburl"), "_blank");
+      printWindow.location.href = doc.output("bloburl");
       showSuccess(`Print-ready list prepared: ${participants.length} participants.`);
     } else {
       doc.save(`y-summit-participants-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -320,4 +320,11 @@ async function exportAllFilteredParticipantsPdf(printOnly = false) {
 }
 
 $("exportParticipantsPdf")?.addEventListener("click", exportAllFilteredParticipantsPdf);
-$("printParticipantsList")?.addEventListener("click", () => exportAllFilteredParticipantsPdf(true));
+$("printParticipantsList")?.addEventListener("click", () => {
+  const printWindow = window.open("about:blank", "_blank");
+  if (!printWindow) {
+    showError("Allow pop-ups for this site to print the participant list.");
+    return;
+  }
+  exportAllFilteredParticipantsPdf(printWindow);
+});

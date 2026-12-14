@@ -539,7 +539,7 @@ router.delete("/dormitories/:id", ...staff, asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------------
 router.get("/summary", ...staff, asyncHandler(async (_req, res) => {
   const [registered, paid, admitted, collected] = await Promise.all([
-    User.count({ where: { role: "PARTICIPANT" } }),
+    User.count({ where: { role: "PARTICIPANT", isSlotExempt: false } }),
     Registration.count({ where: { paidAt: { [Op.ne]: null } } }),
     Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }], distinct: true, col: "userId" }),
     Registration.sum("amountPaid", { where: { paidAt: { [Op.ne]: null } } }),

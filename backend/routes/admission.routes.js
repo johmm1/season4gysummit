@@ -96,8 +96,8 @@ async function parishSlots(parishName, transaction) {
   const rows = await codesForParish(parishName, transaction);
   const total = rows.reduce((n, row) => n + Number(row.totalSlots || 0), 0);
   const parish = await Parish.findOne({ where: sequelize.where(sequelize.fn("lower", sequelize.col("name")), String(parishName || "").toLowerCase()), transaction });
-  const used = parish ? await Attendance.count({
-    where: { type: "CHECK_IN" },
+  const used = parish ? await Registration.count({
+    where: { paidAt: { [Op.ne]: null } },
     include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: parish.id }, attributes: [] }],
     transaction,
   }) : 0;
@@ -206,7 +206,7 @@ router.get("/participant/:userId", ...staff, asyncHandler(async (req, res) => {
 // ---------------------------------------------------------------------
 // Mark paid — uses one slot on the parish's bank reference code, atomically
 // ---------------------------------------------------------------------
-router.post("/:userId/mark-paid", ...moneyStaff, asyncHandler(async (req, res) => {
+router.post("/:userId/mark-paid", ...staff, asyncHandler(async (req, res) => {
   const body = z.object({
     amount: z.coerce.number().int().min(0).max(1_000_000).optional(),
     codeId: z.string().uuid().optional(),
@@ -216,16 +216,26 @@ router.post("/:userId/mark-paid", ...moneyStaff, asyncHandler(async (req, res) =
   await sequelize.transaction(async (t) => {
     const user = await User.findOne({
       where: { id: req.params.userId, role: "PARTICIPANT" },
-      include: [{ model: Parish, attributes: ["name"] }],
+      include: [{ model: Parish, attributes: ["id", "name"] }],
       transaction: t,
+      lock: t.LOCK.UPDATE,
     });
     if (!user) throw new ApiError(404, "Participant not found.");
+    if (!user.Parish) throw new ApiError(409, "This participant has no parish assigned. Update their parish before marking them as paid.");
 
     let reg = await Registration.findOne({ where: { userId: user.id }, transaction: t, lock: t.LOCK.UPDATE });
     if (reg?.paidAt) throw new ApiError(409, "This participant is already marked as paid.");
 
-    // Payment confirmation does not consume an admission slot. Capacity is checked at check-in.
-    let chosen = null;
+    // Finance allocates slots per parish. Admission staff reserve one when marking a participant paid.
+    const allocation = await GroupBankReference.findOne({
+      where: { code: "SYS-PARISH-SLOT-" + user.Parish.id, parish: user.Parish.name, isActive: true },
+      transaction: t,
+      lock: t.LOCK.UPDATE,
+    });
+    if (!allocation) throw new ApiError(409, "Finance has not awarded admission slots to " + user.Parish.name + " yet.");
+    if (Number(allocation.usedSlots || 0) >= Number(allocation.totalSlots || 0)) {
+      throw new ApiError(409, "All " + allocation.totalSlots + " slots awarded to " + user.Parish.name + " have been used. Ask Finance to award more slots.");
+    }
 
     const general = await getForm("generalSettingsForm");
     const fee = general.registrationFee !== undefined && general.registrationFee !== ""
@@ -233,14 +243,17 @@ router.post("/:userId/mark-paid", ...moneyStaff, asyncHandler(async (req, res) =
     const amount = body.amount ?? (reg?.amountDue || fee);
 
     if (!reg) reg = await Registration.create({ userId: user.id, amountDue: fee }, { transaction: t });
-    reg.status = "CONFIRMED"; // registered; "paid" is recorded by paidAt below
+    reg.status = "CONFIRMED";
     reg.amountPaid = amount;
     reg.paidAt = new Date();
     reg.paidById = req.auth.userId;
+    reg.bankReferenceId = allocation.id;
+    allocation.usedSlots = Number(allocation.usedSlots || 0) + 1;
+    await allocation.save({ transaction: t });
     await reg.save({ transaction: t });
 
     await logAction(req.auth.userId, "ADMISSION_MARK_PAID", "registration", reg.id,
-      { userId: user.id, amount, slotReservedAtPayment: false });
+      { userId: user.id, amount, allocationId: allocation.id, slotsUsed: allocation.usedSlots, slotsTotal: allocation.totalSlots });
   });
 
   clearCache();
@@ -334,8 +347,8 @@ router.get("/codes", ...staff, asyncHandler(async (_req, res) => {
   const summary = await Promise.all(parishes.map(async (p) => {
     const allocation = allocations.find((c) => c.code === `SYS-PARISH-SLOT-${p.id}`);
     const total = allocation ? Number(allocation.totalSlots || 0) : 0;
-    const used = await Attendance.count({
-      where: { type: "CHECK_IN" },
+    const used = await Registration.count({
+      where: { paidAt: { [Op.ne]: null } },
       include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: p.id }, attributes: [] }],
     });
     return { parishId: p.id, parish: p.name, codes: allocation ? 1 : 0, total, used, remaining: Math.max(0, total - used) };

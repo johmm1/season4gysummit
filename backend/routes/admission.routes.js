@@ -218,7 +218,7 @@ router.post("/:userId/mark-paid", ...staff, asyncHandler(async (req, res) => {
       where: { id: req.params.userId, role: "PARTICIPANT" },
       include: [{ model: Parish, attributes: ["id", "name"] }],
       transaction: t,
-      lock: t.LOCK.UPDATE,
+      lock: { level: t.LOCK.UPDATE, of: User },
     });
     if (!user) throw new ApiError(404, "Participant not found.");
     if (!user.Parish) throw new ApiError(409, "This participant has no parish assigned. Update their parish before marking them as paid.");
@@ -324,7 +324,7 @@ router.post("/:userId/admit", ...staff, asyncHandler(async (req, res) => {
   await sequelize.transaction(async (t) => {
     const user = await User.findOne({ where: { id: req.params.userId, role: "PARTICIPANT" },
       include: [{ model: Parish, attributes: ["id", "name"] }, { model: Registration, as: "registration", attributes: ["status", "paidAt"] }],
-      transaction: t, lock: t.LOCK.UPDATE });
+      transaction: t, lock: { level: t.LOCK.UPDATE, of: User } });
     if (!user) throw new ApiError(404, "Participant not found.");
     if (!user.registration?.paidAt) throw new ApiError(409, "Mark this participant as paid before admitting them.");
     const label = String(req.body?.label || "").trim();

@@ -98,7 +98,7 @@ async function parishSlots(parishName, transaction) {
   const parish = await Parish.findOne({ where: sequelize.where(sequelize.fn("lower", sequelize.col("name")), String(parishName || "").toLowerCase()), transaction });
   const used = parish ? await Registration.count({
     where: { paidAt: { [Op.ne]: null } },
-    include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: parish.id }, attributes: [] }],
+    include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: parish.id, isSlotExempt: false }, attributes: [] }],
     transaction,
   }) : 0;
   return {
@@ -237,11 +237,11 @@ router.post("/:userId/mark-paid", ...staff, asyncHandler(async (req, res) => {
     // payments recorded before slot reservation was introduced.
     const alreadyPaid = await Registration.count({
       where: { paidAt: { [Op.ne]: null } },
-      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: user.Parish.id }, attributes: [] }],
+      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: user.Parish.id, isSlotExempt: false }, attributes: [] }],
       transaction: t,
     });
     allocation.usedSlots = alreadyPaid;
-    if (alreadyPaid >= Number(allocation.totalSlots || 0)) {
+    if (!user.isSlotExempt && alreadyPaid >= Number(allocation.totalSlots || 0)) {
       throw new ApiError(409, "All " + allocation.totalSlots + " slots awarded to " + user.Parish.name + " have been used. Ask Finance to award more slots.");
     }
 
@@ -256,7 +256,7 @@ router.post("/:userId/mark-paid", ...staff, asyncHandler(async (req, res) => {
     reg.paidAt = new Date();
     reg.paidById = req.auth.userId;
     reg.bankReferenceId = allocation.id;
-    allocation.usedSlots = Number(allocation.usedSlots || 0) + 1;
+    if (!user.isSlotExempt) allocation.usedSlots = Number(allocation.usedSlots || 0) + 1;
     await allocation.save({ transaction: t });
     await reg.save({ transaction: t });
 
@@ -299,6 +299,10 @@ router.post("/:userId/dormitory", ...staff, asyncHandler(async (req, res) => {
   if (!user) throw new ApiError(404, "Participant not found.");
   const reg = await Registration.findOne({ where: { userId: user.id } });
   if (!reg) throw new ApiError(409, "This participant has no registration record yet.");
+  // Repeating the current assignment must be idempotent: do not write or count a second bed.
+  if (reg.dormitoryId === dormitoryId) {
+    return res.json({ participant: await describe(user.id) });
+  }
 
   if (dormitoryId !== null) {
     const dorm = await Dormitory.findByPk(dormitoryId);
@@ -353,7 +357,7 @@ router.get("/codes", ...staff, asyncHandler(async (_req, res) => {
     const total = allocation ? Number(allocation.totalSlots || 0) : 0;
     const used = await Registration.count({
       where: { paidAt: { [Op.ne]: null } },
-      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: p.id }, attributes: [] }],
+      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: p.id, isSlotExempt: false }, attributes: [] }],
     });
     return { parishId: p.id, parish: p.name, codes: allocation ? 1 : 0, total, used, remaining: Math.max(0, total - used) };
   }));
@@ -449,7 +453,7 @@ router.patch("/codes/:id", ...superAdminOnly, asyncHandler(async (req, res) => {
       const parishId = Number(code.code.slice("SYS-PARISH-SLOT-".length));
       used = await Attendance.count({
         where: { type: "CHECK_IN" },
-        include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId }, attributes: [] }],
+        include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId, isSlotExempt: false }, attributes: [] }],
       });
     }
     if (body.totalSlots < used) {

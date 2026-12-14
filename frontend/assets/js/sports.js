@@ -247,8 +247,7 @@ function renderPlayersTable(members) {
         <td>${escapeHtml(m.user.fullName)}</td>
         <td>${escapeHtml(m.user.gender || "-")}</td>
         <td>${escapeHtml(m.position || "-")}</td>
-        <td>${m.jerseyNumber ?? "-"}</td>
-        <td><button class="btn btn-sm ${m.isCaptain ? "btn-primary" : "btn-outline"}" data-action="captain" data-user="${m.user.id}">${m.isCaptain ? "Captain" : "Make captain"}</button></td>
+        <td>${m.jerseyNumber ?? "-"}</td>        <td><button class="btn btn-sm ${m.isCaptain ? "btn-primary" : "btn-outline"}" data-action="captain" data-user="${m.user.id}">${m.isCaptain ? "Captain" : "Make captain"}</button></td>
         <td><button class="btn btn-sm ${m.isEligible ? "btn-outline" : "btn-warning"}" data-action="eligible" data-user="${m.user.id}">${m.isEligible ? "Eligible" : "Ineligible"}</button></td>
         <td><button class="btn btn-sm btn-danger" data-action="remove" data-user="${m.user.id}"><i class="fa-solid fa-trash"></i></button></td>
       </tr>`
@@ -497,8 +496,7 @@ async function loadEvents(category) {
 
 function renderFixturesTable(events) {
   const query = ($("sportsSearch")?.value || "").trim().toLocaleLowerCase();
-  const matchesQuery = (e) => !query || [e.category, e.name, e.teamHome, e.teamAway, e.venue, e.status, e.group, e.round]
-    .filter(Boolean).join(" ").toLocaleLowerCase().includes(query);
+  const matchesQuery = (e) => !query || [e.category, e.name, e.teamHome, e.teamAway, e.venue, e.status, e.group, e.round]    .filter(Boolean).join(" ").toLocaleLowerCase().includes(query);
   const visibleEvents = events.filter(matchesQuery);
   const categoryKey = (event) => String(event.category || "").trim().toLocaleLowerCase();
   const footballEvents = visibleEvents.filter((e) => categoryKey(e).includes("football"));
@@ -531,7 +529,8 @@ function renderFixturesTable(events) {
     if (!table) return;
     const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
     if (!fixtures.length) {
-      tbody.innerHTML = `<tr><td colspan="9">${query ? "No fixtures match your search." : "No ${table.id.startsWith("football") ? "football" : "volleyball"} fixtures found in the database."}</td></tr>`;
+      const competitionName = table.id.startsWith("football") ? "football" : "volleyball";
+      tbody.innerHTML = `<tr><td colspan="9">${query ? "No fixtures match your search." : `No ${competitionName} fixtures found in the database.`}</td></tr>`;
       return;
     }
     tbody.innerHTML = fixtures.map((e) => `
@@ -747,8 +746,7 @@ function wireFixtureForm() {
   toggleRoundFields();
 
   $("fixtureForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const home = $("fixtureHome")?.value;
+    e.preventDefault();    const home = $("fixtureHome")?.value;
     const away = $("fixtureAway")?.value;
     const round = roundSelect?.value || undefined;
     try {
@@ -930,4 +928,3 @@ function renderOverviewFixtures(events) {
     return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.name || "Fixture")}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;
   }).join("") : '<tr><td colspan="9">No football or volleyball fixtures found in the database.</td></tr>';
 }
-

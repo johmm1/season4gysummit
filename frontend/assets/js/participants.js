@@ -78,7 +78,7 @@ function renderTable(items) {
     .map(
       (u) => `
       <tr data-id="${u.id}">
-        <td><img src="${escapeHtml(u.avatarUrl || "../assets/images/default-user.png")}" alt="" class="participant-thumb" /></td>
+        <td class="participant-photo-cell">${u.avatarUrl ? `<img src="${escapeHtml(u.avatarUrl)}" alt="" class="participant-thumb" />` : `<span class="participant-thumb participant-thumb-placeholder" aria-label="No profile photo"><i class="fa-solid fa-user"></i></span>`}</td>
         <td>${escapeHtml(u.admissionCard?.cardNumber || "—")}</td>
         <td>${escapeHtml(u.fullName)}</td>
         <td>${escapeHtml(u.username || "—")}</td>
@@ -93,6 +93,16 @@ function renderTable(items) {
       </tr>`
     )
     .join("");
+
+  tbody.querySelectorAll(".participant-thumb:not(.participant-thumb-placeholder)").forEach((img) => {
+    img.addEventListener("error", () => {
+      const fallback = document.createElement("span");
+      fallback.className = "participant-thumb participant-thumb-placeholder";
+      fallback.setAttribute("aria-label", "Profile photo unavailable");
+      fallback.innerHTML = '<i class="fa-solid fa-user"></i>';
+      img.replaceWith(fallback);
+    }, { once: true });
+  });
 
   tbody.querySelectorAll('[data-action="view"]').forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -150,7 +160,21 @@ async function openDrawer(id) {
     setText("drawerAdmissionStatus", user.admissionCard ? (user.admissionCard.isRevoked ? "Revoked" : "Active") : "—");
     setText("drawerDate", formatDate(user.registration?.createdAt));
     const photo = $("drawerPhoto");
-    if (photo && user.avatarUrl) photo.src = user.avatarUrl;
+    const photoFallback = $("drawerPhotoFallback");
+    if (photo) {
+      photo.hidden = !user.avatarUrl;
+      photo.onerror = () => {
+        photo.hidden = true;
+        if (photoFallback) photoFallback.hidden = false;
+      };
+      if (user.avatarUrl) {
+        photo.src = user.avatarUrl;
+        if (photoFallback) photoFallback.hidden = true;
+      } else {
+        photo.removeAttribute("src");
+        if (photoFallback) photoFallback.hidden = false;
+      }
+    }
 
     const drawer = $("participantDrawer");
     if (drawer) drawer.classList.add("open");

@@ -1,7 +1,7 @@
 // Y-Summit Season 4 2026 — Judges platform (admin panel).
 //
 // Two views on one page, chosen by who signs in:
-//   JUDGE                       -> mark Dance / Folk Song performances
+//   JUDGE                       -> mark Folk Song performances
 //   SUPER_ADMIN/ADMIN/SPORTS_ADMIN -> create judges, see results and every judge's marks
 import { requireSession, wireLogoutButton } from "./auth.js";
 import { apiFetch, showError, showSuccess, escapeHtml, displayTime, $ } from "./utils.js";
@@ -80,7 +80,7 @@ function renderJudgeList() {
   const box = $("judgeList");
   if (!list.length) {
     box.innerHTML = !performances.length
-      ? '<p class="judge-empty"><strong>There is nothing to judge yet.</strong><br>The organisers still need to generate the Dance and Folk Song timetable (Sports → Fixtures → Groups &amp; Day Planner → Generate &amp; Save). Your performances will appear here as soon as they do — refresh this page then.</p>'
+      ? '<p class="judge-empty"><strong>There is nothing to judge yet.</strong><br>The organisers still need to publish the Folk Song timetable. Your performances will appear here as soon as they do — refresh this page then.</p>'
       : '<p class="judge-empty">No performances match these filters. Set Competition, Day and Marking status to <b>All</b> to see everything.</p>';
     return;
   }
@@ -180,10 +180,9 @@ async function loadReadiness() {
     const row = (ok, text) => `<li style="margin:6px 0">${ok ? "✅" : "⚠️"} ${text}</li>`;
     const plan = 'Not generated yet — go to <b>Sports → Fixtures → Groups &amp; Day Planner</b>, choose it, and press <b>Generate &amp; Save</b>.';
     box.innerHTML = `<ul style="list-style:none;padding:0;margin:0">
-      ${row(count("Dance") > 0, count("Dance") > 0 ? `Dance: ${count("Dance")} performance(s), ${ready("Dance")} with a team confirmed` : `Dance: ${plan}`)}
       ${row(count("Folk Song") > 0, count("Folk Song") > 0 ? `Folk Song: ${count("Folk Song")} performance(s), ${ready("Folk Song")} with a team confirmed` : `Folk Song: ${plan}`)}
     </ul>
-    <p class="judge-help">Judges only see Dance and Folk Song performances. Teams appear in the Dance / Folk Song fixtures once teams have been registered under Sports → Teams.</p>`;
+    <p class="judge-help">Judges only see Folk Song performances.</p>`;
     list.innerHTML = performances.length
       ? `<h4 style="margin:14px 0 8px">What judges will see</h4><table class="judge-table"><thead><tr><th>Day</th><th>Time</th><th>Competition</th><th>Round</th><th>Team</th><th>Venue</th></tr></thead><tbody>${performances
           .map((p) => `<tr><td>${escapeHtml(dayLabel(p.date))}</td><td>${escapeHtml(displayTime(p.time))}</td><td>${escapeHtml(p.category)}</td><td>${escapeHtml((ROUND[p.round] || "") + (p.group ? " " + p.group : ""))}</td><td>${escapeHtml(p.team || "To be decided")}</td><td>${escapeHtml(p.venue || "")}</td></tr>`)

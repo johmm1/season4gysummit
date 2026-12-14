@@ -111,6 +111,18 @@ function slotMeter(slots, parishName) {
     </div>`;
 }
 
+function ageFromDob(dateOfBirth) {
+  if (!dateOfBirth) return null;
+  const dob = new Date(dateOfBirth);
+  if (Number.isNaN(dob.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const birthdayPending = today.getMonth() < dob.getMonth()
+    || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate());
+  if (birthdayPending) age -= 1;
+  return age >= 0 ? age : null;
+}
+
 function renderPerson(p) {
   const initials = p.fullName.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const m = p.medical || {};
@@ -133,7 +145,7 @@ function renderPerson(p) {
     <div class="person-top">
       <div class="person-avatar">${p.avatarUrl ? `<img src="${escapeHtml(p.avatarUrl)}" alt="">` : escapeHtml(initials)}</div>
       <div>
-        <h2>${escapeHtml(p.fullName)}</h2>
+        <h2>${escapeHtml(p.fullName)}${ageFromDob(p.dateOfBirth) !== null ? ` (${ageFromDob(p.dateOfBirth)})` : ""}</h2>
         <p>${escapeHtml([p.church, p.gender ? p.gender.toLowerCase() : null, p.phone].filter(Boolean).join(" · "))}</p>
       </div>
     </div>

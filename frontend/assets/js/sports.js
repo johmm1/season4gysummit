@@ -929,10 +929,11 @@ function renderOverviewFixtures(events) {
   if ($("overviewFixtureCount")) $("overviewFixtureCount").textContent = `${visible.length} fixtures`;
   tbody.innerHTML = visible.length ? visible.map((e) => {
     const date = e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Date TBD";
-    const time = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "—";
+    const clockTime = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "—";
+    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+    const time = sequence ? `After ${sequence[1]}` : clockTime;
     const score = e.scoreHome == null || e.scoreAway == null ? "—" : `${e.scoreHome} – ${e.scoreAway}`;
-    const stage = [e.group ? `Pool ${e.group}` : "", e.round && e.round !== "GROUP" ? e.round : ""].filter(Boolean).join(" / ") || "—";
-    return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(stage)}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;
+    return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.name || "Fixture")}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;
   }).join("") : '<tr><td colspan="9">No football or volleyball fixtures found in the database.</td></tr>';
 }
 

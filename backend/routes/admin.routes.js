@@ -53,9 +53,9 @@ router.get(
         User.count({ where: { role: "PARTICIPANT" } }),
         User.count({ where: { role: "PARTICIPANT", gender: "MALE" } }),
         User.count({ where: { role: "PARTICIPANT", gender: "FEMALE" } }),
-        Registration.count({ where: { status: "CONFIRMED" } }),
+        Registration.count({ where: { status: "CONFIRMED" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }] }),
         Church.count(),
-        Attendance.count({ where: { type: "CHECK_IN" }, distinct: true, col: "userId" }),
+        Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }], distinct: true, col: "userId" }),
         User.findAll({
           attributes: ["parishId", [fn("COUNT", col("User.id")), "count"]],
           where: { role: "PARTICIPANT", parishId: { [Op.ne]: null } },

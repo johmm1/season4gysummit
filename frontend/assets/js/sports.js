@@ -172,10 +172,12 @@ async function saveParishName(id) {
     const parishSelect = $("parish");
     if (parishSelect) {
       const { items } = await apiFetch("/structure/parishes");
+      const participatingParishIds = new Set([1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15]);
       const current = parishSelect.value;
       parishSelect.innerHTML =
         '<option value="">Choose Parish</option>' +
-        items.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+        items.filter((p) => participatingParishIds.has(Number(p.id)))
+          .map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
       parishSelect.value = current;
     }
     await loadTeamsOverview($("teamsOverviewFilter")?.value);

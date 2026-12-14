@@ -153,6 +153,24 @@ function participantAgeFromDob(value) {
 
 const dobField = $("dob");
 if (dobField) {
+  // Mobile numeric keyboards often omit the "/" key. Insert separators as
+  // the participant types so DD/MM/YYYY works consistently on phones/tablets.
+  dobField.setAttribute("inputmode", "numeric");
+  dobField.setAttribute("autocomplete", "bday");
+  dobField.setAttribute("maxlength", "10");
+  dobField.addEventListener("input", () => {
+    const digits = dobField.value.replace(/\\D/g, "").slice(0, 8);
+    const formatted = digits.length <= 2
+      ? digits
+      : digits.length <= 4
+        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
+        : `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    if (dobField.value !== formatted) {
+      dobField.value = formatted;
+      dobField.setSelectionRange(formatted.length, formatted.length);
+    }
+    dobField.setCustomValidity("");
+  });
   dobField.addEventListener("blur", () => {
     const normalized = normalizeDob(dobField.value);
     dobField.setCustomValidity(

@@ -322,20 +322,28 @@ form?.addEventListener("submit", async (e) => {
       && /phone/i.test(err.message || "")
       && /(already|registered|in use)/i.test(err.message || "");
 
-    // When the server rejects a value, return the participant to the
-    // registration step containing that field instead of leaving them on Step 3.
-    const message = String(err.message || "");
+    // Show field-level details returned by the API instead of hiding them
+    // behind the generic "Validation failed" message.
+    const validationDetails = Array.isArray(err.details)
+      ? err.details.map((item) => {
+          if (typeof item === "string") return item;
+          if (!item || typeof item !== "object") return "";
+          return [item.path, item.message].filter(Boolean).join(": ");
+        }).filter(Boolean)
+      : [];
+    const detailText = validationDetails.join("; ");
+    const message = detailText ? `Validation failed — ${detailText}` : String(err.message || "");
     const lowerMessage = message.toLowerCase();
     const fieldRoutes = [
       { step: 0, field: "phone", terms: ["phone", "mobile"] },
       { step: 0, field: "email", terms: ["email"] },
       { step: 0, field: "fullname", terms: ["full name", "fullname"] },
-      { step: 0, field: "dob", terms: ["date of birth", "birthday", "age"] },
+      { step: 0, field: "dob", terms: ["date of birth", "dateofbirth", "birthday", "age"] },
       { step: 1, field: "presbytery", terms: ["presbytery"] },
       { step: 1, field: "parish", terms: ["parish"] },
       { step: 1, field: "church", terms: ["church"] },
-      { step: 1, field: "emergencyName", terms: ["emergency contact name"] },
-      { step: 1, field: "emergencyPhone", terms: ["emergency contact phone"] },
+      { step: 1, field: "emergencyName", terms: ["emergency contact name", "emergencycontactname"] },
+      { step: 1, field: "emergencyPhone", terms: ["emergency contact phone", "emergencycontactphone"] },
       { step: 2, field: "username", terms: ["username"] },
       { step: 2, field: "password", terms: ["password"] },
     ];
@@ -359,7 +367,7 @@ form?.addEventListener("submit", async (e) => {
       duplicatePhoneNotice.hidden = false;
       duplicatePhoneNotice.scrollIntoView({ behavior: "smooth", block: "center" });
     } else {
-      showError(err.message || "Registration failed. Please try again.");
+      showError(message || "Registration failed. Please try again.");
     }
 
     if (submitBtn) {

@@ -599,9 +599,9 @@ router.post(
         const duration = Number(rules.footballDuration);
         const options = { ...common, category: body.category, slots: body.slots, maxPerDay: body.maxPerDay,
           durationMin: Number.isFinite(duration) && duration >= 20 && duration <= 120 ? duration : undefined };
-        if (body.category === "Football") {
+        if (["Football", "Volleyball"].includes(body.category)) {
           if (teams.length !== 11) {
-            throw new Error(`The football cup is configured for 11 churches, but the system currently has ${teams.length} Football teams. Check the parish/team setup before generating fixtures.`);
+            throw new Error(`The ${body.category} cup requires exactly 11 parish teams (found ${teams.length}). Check the parish/team setup before generating fixtures.`);
           }
           plan = planner.planElevenChurchCup(options);
         } else {
@@ -692,15 +692,15 @@ router.post(
     });
     if (!groupEvents.length) throw new ApiError(404, `No ${category} group fixtures found. Plan the fixtures first.`);
 
-    const hasElevenChurchCup = category === "Football" && groupEvents.some((e) => /^PA[1-3]$/.test(e.bracketSlot || ""));
+    const hasElevenChurchCup = ["Football", "Volleyball"].includes(category) && groupEvents.some((e) => /^PA[1-3]$/.test(e.bracketSlot || ""));
     const pending = groupEvents.filter((e) => e.status !== "COMPLETED");
     if (!judged && pending.length && !hasElevenChurchCup) {
       throw new ApiError(409, `${pending.length} group fixture(s) are still to be completed.`);
     }
 
-    // Special eleven-church cup progression. Best loser is the closest defeat
-    // (goal difference), then the highest goals scored.
-    const cupEvents = category === "Football" ? await SportsEvent.findAll({ where: { category, bracketSlot: { [Op.ne]: null } } }) : [];
+    // Eleven-parish progression for both team sports. Best loser is the closest defeat
+    // by score differential, then the highest score (sets won/lost for volleyball).
+    const cupEvents = hasElevenChurchCup ? await SportsEvent.findAll({ where: { category, bracketSlot: { [Op.ne]: null } } }) : [];
     if (cupEvents.some((e) => /^PA[1-3]$/.test(e.bracketSlot || ""))) {
       const bySlot = Object.fromEntries(cupEvents.map((e) => [e.bracketSlot, e]));
       const get = (slots) => slots.map((s) => bySlot[s]).filter(Boolean);

@@ -12,6 +12,12 @@ const { getForm } = require("../services/settingsService");
 
 const router = Router();
 
+// The sports competition is limited to the 11 Githunguri Presbytery parishes.
+// Keep other parish records intact in the church-wide structure tables.
+const SPORT_PARISH_IDS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15];
+const officialParishWhere = { id: { [Op.in]: SPORT_PARISH_IDS } };
+
+
 // Sports > General > Enable Football/Volleyball/Dance — a real switch on
 // whether new fixtures can be created in that category, not just a label.
 async function assertCategoryEnabled(category) {
@@ -251,7 +257,10 @@ router.post(
   requireAuth,
   requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
   asyncHandler(async (req, res) => {
-    const parishes = await Parish.findAll({ order: [["name", "ASC"]] });
+    const parishes = await Parish.findAll({
+      where: officialParishWhere,
+      order: [["name", "ASC"]],
+    });
     let created = 0;
     for (const parish of parishes) {
       for (const [category, gender] of [["Football", "MALE"], ["Volleyball", "FEMALE"]]) {
@@ -279,9 +288,17 @@ router.get(
   "/teams",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const where = {};
+    const where = {
+      parishId: { [Op.in]: SPORT_PARISH_IDS },
+    };
     if (req.query.category) where.category = req.query.category;
-    if (req.query.parishId) where.parishId = req.query.parishId;
+    if (req.query.parishId) {
+      const requestedParishId = Number(req.query.parishId);
+      if (!SPORT_PARISH_IDS.includes(requestedParishId)) {
+        return res.json({ teams: [] });
+      }
+      where.parishId = requestedParishId;
+    }
 
     const teams = await SportsTeam.findAll({
       where,
@@ -302,7 +319,9 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const team = await SportsTeam.findByPk(req.params.id);
-    if (!team) throw new ApiError(404, "Team not found");
+    if (!team || !SPORT_PARISH_IDS.includes(Number(team.parishId))) {
+      throw new ApiError(404, "Sports team not found in the 11 participating Githunguri Presbytery parishes.");
+    }
     const members = await SportsTeamMember.findAll({
       where: { sportsTeamId: team.id },
       include: [{ model: User, as: "user", attributes: ["id", "fullName", "gender", "dateOfBirth", "avatarUrl"] }],
@@ -325,7 +344,9 @@ router.patch(
   asyncHandler(async (req, res) => {
     const body = teamUpdateSchema.parse(req.body);
     const team = await SportsTeam.findByPk(req.params.id);
-    if (!team) throw new ApiError(404, "Team not found — teams are pre-set per parish and can't be created here.");
+    if (!team || !SPORT_PARISH_IDS.includes(Number(team.parishId))) {
+      throw new ApiError(404, "This team is not part of the 11 participating Githunguri Presbytery parishes.");
+    }
     await team.update(body);
     res.json({ team });
   })
@@ -345,7 +366,9 @@ router.post(
   asyncHandler(async (req, res) => {
     const body = memberSchema.parse(req.body);
     const team = await SportsTeam.findByPk(req.params.id);
-    if (!team) throw new ApiError(404, "Team not found — teams are pre-set per parish and can't be created here.");
+    if (!team || !SPORT_PARISH_IDS.includes(Number(team.parishId))) {
+      throw new ApiError(404, "This team is not part of the 11 participating Githunguri Presbytery parishes.");
+    }
 
     const user = await User.findByPk(body.userId);
     if (!user || user.role !== "PARTICIPANT") throw new ApiError(404, "Participant not found");
@@ -393,6 +416,10 @@ router.delete(
   requireAuth,
   requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
   asyncHandler(async (req, res) => {
+    const team = await SportsTeam.findByPk(req.params.id);
+    if (!team || !SPORT_PARISH_IDS.includes(Number(team.parishId))) {
+      throw new ApiError(404, "This team is not part of the 11 participating Githunguri Presbytery parishes.");
+    }
     const deleted = await SportsTeamMember.destroy({ where: { sportsTeamId: req.params.id, userId: req.params.userId } });
     if (!deleted) throw new ApiError(404, "This participant is not on the team.");
     res.status(204).send();

@@ -296,9 +296,9 @@ function planElevenChurchCup(options) {
   if (!["Football", "Volleyball"].includes(category)) throw new Error(`The 11-parish cup does not support ${category}.`);
   const cfg = CATEGORY_DEFAULTS[category];
   const teams = [...new Set(options.teams || [])];
-  if (teams.length !== 11) throw new Error(`The 11-church cup requires exactly 11 football teams (found ${teams.length}).`);
+  if (teams.length !== 11) throw new Error(`The 11-parish ${category} cup requires exactly 11 teams (found ${teams.length}).`);
   const days = pickGameDays(resolveDays(options));
-  if (days.length < 4) throw new Error("The 11-church cup needs Tuesday, Wednesday, Thursday and Friday event days.");
+  if (days.length < 4) throw new Error("The 11-parish ${category} cup needs Tuesday, Wednesday, Thursday and Friday event days.");
   const [tue, wed, thu, fri] = days;
   const poolA = options.poolA ? [...options.poolA] : teams.slice(0, 6);
   const poolB = options.poolB ? [...options.poolB] : teams.slice(6, 11);
@@ -322,7 +322,6 @@ function planElevenChurchCup(options) {
     group: group || null, bracketSlot: slot, teamHome: home || null, teamAway: away || null,
     venue, startsAt: eatDate(date, time), matchday: null,
   });
-  const label = category === "Football" ? "Football" : "Girls’ Volleyball";
   poolAMatches.forEach(([home,away], i) => add(`PA${i+1}`, "GROUP", tue, ["14:00","14:45","15:30"][i], home, away, "A", `Pool A — ${home} vs ${away}`));
   poolBMatches.forEach(([home,away], i) => add(`PB${i+1}`, "GROUP", tue, ["16:15","17:00"][i], home, away, "B", `Pool B — ${home} vs ${away}`));
   const poolBBye = poolB.find(team => !pairedB.includes(team));

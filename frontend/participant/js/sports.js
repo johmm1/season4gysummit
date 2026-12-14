@@ -20,7 +20,8 @@ function stageLabel(event) {
   if (event.bracketSlot === "THIRD") return "Third-place";
   if (event.round === "QUARTER") return "Cross-pool";
   if (event.round === "GROUP") {
-    if (event.category === "Football" || event.category === "Volleyball") return `Pool ${event.group || ""}`.trim();
+    if (event.category === "Volleyball") return event.name?.split(" — ")[0] || "Match";
+    if (event.category === "Football") return `Pool ${event.group || ""}`.trim();
     return event.group ? `Group ${event.group}` : "Group stage";
   }
   if (event.round === "SEMI") return "Semi-final";
@@ -181,6 +182,8 @@ function renderFixtures(events) {
   tbody.innerHTML = events
     .map((e) => {
       const { date, time } = eat(e.startsAt);
+      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+      const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(time);
       const statusClass = e.status === "COMPLETED" ? "badge-success" : e.status === "ONGOING" ? "badge-danger" : e.status === "CANCELLED" ? "badge-outline" : "badge-warning";
       const roundTag = stageLabel(e);
       const home = escapeHtml(stripSport(e.teamHome) || "TBD");
@@ -190,7 +193,7 @@ function renderFixtures(events) {
       return `
       <tr class="${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
         <td>${escapeHtml(shortDate(date))}</td>
-        <td>${escapeHtml(displayTime(time))}</td>
+        <td>${escapeHtml(timeLabel)}</td>
         <td><small class="fixture-stage">${escapeHtml(roundTag)}</small><br>${home}</td>
         <td>${middle}</td>
         <td>${away}${score}</td>
@@ -350,9 +353,11 @@ function renderTimetableList() {
     .map((e) => {
       const who = e.teamAway ? `${e.teamHome || "TBD"} vs ${e.teamAway}` : e.teamHome || e.name;
       const score = e.status === "COMPLETED" && e.scoreHome !== null ? ` <strong>${e.scoreHome} - ${e.scoreAway}</strong>` : "";
+      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+      const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(e.time);
       const tag = `${e.category}${stageLabel(e) ? " · " + stageLabel(e) : ""}`;
       return `<div class="timetable-row ${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
-        <span class="tt-time">${escapeHtml(displayTime(e.time))}</span>
+        <span class="tt-time">${escapeHtml(timeLabel)}</span>
         <span class="tt-main"><small>${escapeHtml(tag)}</small><br>${escapeHtml(who)}${score}</span>
         <span class="tt-venue">${escapeHtml(e.venue)}</span>
       </div>`;

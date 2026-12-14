@@ -322,9 +322,9 @@ function renderDanceSchedule(events) {
 async function loadTimetable() {
   if (!$("timetableSection")) return;
   try {
-    const [{ days }, { groups }] = await Promise.all([apiFetch("/sports/schedule"), apiFetch("/sports/groups")]);
+    const [{ days }, { groups: allGroups }] = await Promise.all([apiFetch("/sports/schedule"), apiFetch("/sports/groups")]);
     timetableDays = days.map((day) => ({ ...day, events: (day.events || []).filter((event) => TEAM_SPORTS.has(event.category)) })).filter((day) => day.events.length);
-    groups = groups.filter((group) => TEAM_SPORTS.has(group.category));
+    const groups = allGroups.filter((group) => TEAM_SPORTS.has(group.category));
     if (!days.length) {
       renderGroups([]);
       return;

@@ -46,8 +46,10 @@ function fillForm(user) {
   const chairpersonEl = $("chairperson");
   if (chairpersonEl) chairpersonEl.value = "Not assigned";
 
-  const photoEl = $("profilePhoto") || $("topProfilePhoto");
-  if (photoEl && user.avatarUrl && photoEl.tagName === "IMG") photoEl.src = user.avatarUrl;
+  for (const photoId of ["profilePhoto", "topProfilePhoto"]) {
+    const photoEl = $(photoId);
+    if (photoEl && user.avatarUrl) photoEl.src = user.avatarUrl;
+  }
 
   const paymentBadge = $("paymentBadge");
   setText("paymentStatus", user.registration?.paidAt ? "Paid" : "Pending");
@@ -67,6 +69,40 @@ async function loadSportsTeams() {
     console.error("Failed to load sports team memberships:", err);
   }
 }
+
+// Upload the selected photo immediately. Previously the file was only uploaded
+// when the entire profile form was submitted, which made the camera control
+// appear to do nothing when participants expected the photo to upload on selection.
+$("photoUpload")?.addEventListener("change", async (e) => {
+  const input = e.currentTarget;
+  const file = input.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    showError("Please choose an image file.");
+    input.value = "";
+    return;
+  }
+
+  const saveBtn = $("saveProfileBtn");
+  const originalText = saveBtn?.textContent;
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Uploading photo..."; }
+
+  try {
+    const { url } = await uploadFile(file, "avatar");
+    const { user: updated } = await apiFetch("/auth/me", {
+      method: "PATCH",
+      body: { avatarUrl: url },
+    });
+    currentUser = updated;
+    fillForm(updated);
+    showSuccess("Profile photo uploaded and saved.");
+    input.value = "";
+  } catch (err) {
+    showError(err.message || "Could not upload your profile photo. Please try again.");
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = originalText || "Save Changes"; }
+  }
+});
 
 $("profileForm")?.addEventListener("submit", async (e) => {
   e.preventDefault();

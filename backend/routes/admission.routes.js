@@ -541,7 +541,7 @@ router.get("/summary", ...staff, asyncHandler(async (_req, res) => {
   const [registered, paid, admitted, collected] = await Promise.all([
     User.count({ where: { role: "PARTICIPANT" } }),
     Registration.count({ where: { paidAt: { [Op.ne]: null } } }),
-    Attendance.count({ where: { type: "CHECK_IN" }, distinct: true, col: "userId" }),
+    Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }], distinct: true, col: "userId" }),
     Registration.sum("amountPaid", { where: { paidAt: { [Op.ne]: null } } }),
   ]);
   res.json({ registered, paid, admitted, collected: collected || 0 });

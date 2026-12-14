@@ -211,7 +211,7 @@ function wireFilters() {
 
 
 // Export the complete latest participant result set (not just the visible 25-row page) as PDF.
-async function exportAllFilteredParticipantsPdf() {
+async function exportAllFilteredParticipantsPdf(printOnly = false) {
   const button = $("exportParticipantsPdf");
   const originalLabel = button?.innerHTML;
   if (button) {
@@ -263,15 +263,10 @@ async function exportAllFilteredParticipantsPdf() {
       timeStyle: "short",
       timeZone: "Africa/Nairobi",
     });
-    const body = participants.map((u, index) => [
-      index + 1,
-      u.admissionCard?.cardNumber || "—",
+    // Privacy-first export: participant PDFs contain names and parishes only.
+    const body = participants.map((u) => [
       u.fullName || "—",
       u.Parish?.name || u.Church?.name || "—",
-      u.gender || "—",
-      u.registration?.status || "—",
-      u.admissionCard?.isRevoked ? "Revoked" : u.admissionCard ? "Issued" : "Not issued",
-      u.attendances?.some((a) => a.type === "CHECK_IN") ? "Checked in" : "Not checked in",
     ]);
 
     doc.setFont("helvetica", "bold");
@@ -290,10 +285,7 @@ async function exportAllFilteredParticipantsPdf() {
 
     doc.autoTable({
       startY: 39,
-      head: [[
-        "#", "Admission Code", "Full Name", "Parish", "Gender",
-        "Registration", "Admission", "Attendance",
-      ]],
+      head: [["Participant Name", "Parish"]],
       body,
       theme: "grid",
       styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak" },
@@ -309,8 +301,14 @@ async function exportAllFilteredParticipantsPdf() {
       },
     });
 
-    doc.save(`y-summit-participants-${new Date().toISOString().slice(0, 10)}.pdf`);
-    showSuccess(`PDF downloaded: ${participants.length} participants.`);
+    if (printOnly) {
+      doc.autoPrint();
+      window.open(doc.output("bloburl"), "_blank");
+      showSuccess(`Print-ready list prepared: ${participants.length} participants.`);
+    } else {
+      doc.save(`y-summit-participants-${new Date().toISOString().slice(0, 10)}.pdf`);
+      showSuccess(`PDF downloaded: ${participants.length} participants.`);
+    }
   } catch (err) {
     showError(err.message || "Could not export the participant PDF.");
   } finally {
@@ -322,4 +320,4 @@ async function exportAllFilteredParticipantsPdf() {
 }
 
 $("exportParticipantsPdf")?.addEventListener("click", exportAllFilteredParticipantsPdf);
-$("printParticipantsList")?.addEventListener("click", () => window.print());
+$("printParticipantsList")?.addEventListener("click", () => exportAllFilteredParticipantsPdf(true));

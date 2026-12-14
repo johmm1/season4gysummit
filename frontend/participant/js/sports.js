@@ -33,11 +33,16 @@ function stageLabel(event) {
 function updateGroupFilterLabels() {
   const filter = $("groupFilter");
   if (!filter) return;
-  const label = activeSport === "Football" || activeSport === "Volleyball" ? "Pool" : "Group";
-  if (filter.options[0]) filter.options[0].textContent = activeSport === "Football" || activeSport === "Volleyball" ? "All Pools" : "All Groups";
-  [...filter.options].slice(1).forEach((option) => {
-    option.textContent = `${label} ${option.value}`;
-  });
+  const isPoolSport = activeSport === "Football" || activeSport === "Volleyball";
+  const label = isPoolSport ? "Pool" : "Group";
+  const availablePools = [...new Set(groupTables
+    .filter((table) => table.type === "table" && table.category === activeSport)
+    .map((table) => String(table.group))
+    .filter(Boolean))].sort();
+  const current = filter.value;
+  filter.innerHTML = `<option value="all">${isPoolSport ? "All Pools" : "All Groups"}</option>` +
+    availablePools.map((pool) => `<option value="${escapeHtml(pool)}">${label} ${escapeHtml(pool)}</option>`).join("");
+  filter.value = availablePools.includes(current) ? current : "all";
 }
 let activeSport = "Football";
 let timetableDays = [];
@@ -96,6 +101,13 @@ function clearFixturePlaceholders() {
   if (today) today.innerHTML = "<p>Loading the latest matches…</p>";
   const results = $("resultsContainer");
   if (results) results.innerHTML = "<p>Loading the latest results…</p>";
+  const standings = $("standingsTable");
+  if (standings) standings.innerHTML = '<tr><td colspan="10">Loading live standings…</td></tr>';
+  const groups = $("groupsGrid");
+  if (groups) groups.innerHTML = "<p>Loading official pools…</p>";
+  for (const id of ["sf1Home", "sf1Away", "sf2Home", "sf2Away", "finalHome", "finalAway", "championName"]) {
+    setText(id, "To be determined");
+  }
 }
 
 async function loadFixtures(category) {
@@ -325,8 +337,10 @@ async function loadTimetable() {
     const [{ days }, { groups: allGroups }] = await Promise.all([apiFetch("/sports/schedule"), apiFetch("/sports/groups")]);
     timetableDays = days.map((day) => ({ ...day, events: (day.events || []).filter((event) => TEAM_SPORTS.has(event.category)) })).filter((day) => day.events.length);
     const groups = allGroups.filter((group) => TEAM_SPORTS.has(group.category));
-    if (!days.length) {
-      renderGroups([]);
+    if (!timetableDays.length) {
+      renderTimetableDays();
+      renderTimetableList();
+      renderGroups(groups);
       return;
     }
     const todayKey = new Intl.DateTimeFormat("en-CA", {
@@ -381,15 +395,16 @@ function renderTimetableList() {
 
 function renderGroups(groups) {
   const grid = $("groupsGrid");
-  if (!groups.length) { grid.innerHTML = "<p>Groups will be announced soon.</p>"; return; }
-  grid.innerHTML = groups
+  if (!grid) return;
+  const officialGroups = groups.filter((g) => TEAM_SPORTS.has(g.category) && g.type === "table");
+  if (!officialGroups.length) {
+    grid.innerHTML = "<p>Official pools will appear here once Sports Admin publishes the group fixtures.</p>";
+    return;
+  }
+  grid.innerHTML = officialGroups
     .map((g) => {
-      const rows =
-        g.type === "heat"
-          ? g.teams.map((t) => `<li class="${mine(t.team) ? "mine" : ""}">${escapeHtml(t.team)}${t.average !== null ? ` <small>${Number(t.average).toFixed(1)}</small>` : ""}</li>`).join("")
-          : g.teams.map((t) => `<li class="${mine(t.team) ? "mine" : ""}">${escapeHtml(t.team)} <small>${t.played} P · ${t.points} pts</small></li>`).join("");
-      const groupLabel = g.type === "heat" ? "Heat" : g.category === "Football" ? "Pool" : "Group";
-      return `<div class="group-card"><h5>${escapeHtml(g.category)} · ${groupLabel} ${escapeHtml(g.group)}</h5><ol>${rows}</ol></div>`;
+      const rows = (g.teams || []).map((t) => `<li class="${mine(t.team) ? "mine" : ""}">${escapeHtml(t.team)} <small>${t.played} P · ${t.points} pts</small></li>`).join("");
+      return `<div class="group-card"><h5>${escapeHtml(g.category)} · Pool ${escapeHtml(g.group)}</h5><ol>${rows || "<li>Teams will appear when fixtures are published.</li>"}</ol></div>`;
     })
     .join("");
 }

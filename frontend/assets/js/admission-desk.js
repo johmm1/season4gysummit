@@ -121,7 +121,7 @@ function renderPerson(p) {
     m.diet ? `Diet: ${m.diet}` : null,
   ].filter(Boolean);
 
-  // Capacity is checked at check-in, not when payment is recorded.
+  // Parish admission capacity is reserved when payment is marked; dormitory bed capacity is checked on assignment.
   const dormOptions = dormitories.map((d) => {
     const wrongGender = d.gender !== "MIXED" && p.gender && d.gender !== p.gender;
     const full = d.available === 0 && p.dormitory?.id !== d.id;

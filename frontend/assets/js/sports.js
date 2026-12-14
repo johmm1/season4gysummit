@@ -516,7 +516,7 @@ function renderFixturesTable(events) {
     }
     tbody.innerHTML = visibleEvents.map((e) => `
       <tr data-id="${e.id}">
-        <td>${formatDateTime(e.startsAt)}</td>
+        <td>${formatDateTime(e.startsAt)}${e.category === "Volleyball" && /immediately after (Match \d+)/i.test(e.name || "") ? " · After previous match" : ""}</td>
         <td>${escapeHtml(e.category)}</td>
         <td>${escapeHtml(e.teamHome || "TBD")} vs ${escapeHtml(e.teamAway || "TBD")}</td>
         <td>${escapeHtml(e.venue || "-")}</td>
@@ -537,7 +537,7 @@ function renderFixturesTable(events) {
     tbody.innerHTML = fixtures.map((e) => `
       <tr data-id="${e.id}">
         <td>${e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE") : "-"}</td>
-        <td>${e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }) : "-"}</td>
+        <td>${e.category === "Volleyball" && e.name?.match(/immediately after (Match \d+)/i) ? `After ${e.name.match(/immediately after (Match \d+)/i)[1]}` : e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }) : "-"}</td>
         <td>${escapeHtml(e.teamHome || "TBD")}</td>
         <td>${e.scoreHome ?? "-"} : ${e.scoreAway ?? "-"}</td>
         <td>${escapeHtml(e.teamAway || "TBD")}</td>

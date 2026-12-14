@@ -153,54 +153,66 @@ function participantAgeFromDob(value) {
 
 const dobField = $("dob");
 const dobPicker = $("dobPicker");
-$("openDobPicker")?.addEventListener("click", () => {
+const dobDialog = $("dobDialog");
+const openDobPicker = $("openDobPicker");
+const closeDobDialog = $("closeDobDialog");
+const cancelDob = $("cancelDob");
+const confirmDob = $("confirmDob");
+
+function setDobPickerLimits() {
   if (!dobPicker) return;
-  // Keep the native date input visible and invoke its picker from the button.
-  // Some mobile browsers reject showPicker unless the input is rendered and focusable.
-  dobPicker.focus({ preventScroll: true });
-  try {
-    if (typeof dobPicker.showPicker === "function") dobPicker.showPicker();
-    else dobPicker.click();
-  } catch {
-    dobPicker.click();
+  const today = new Date();
+  const latest = new Date(today.getFullYear() - 11, today.getMonth(), today.getDate());
+  const earliest = new Date(today.getFullYear() - 40, today.getMonth(), today.getDate());
+  const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  dobPicker.max = toIso(latest);
+  dobPicker.min = toIso(earliest);
+}
+function openBirthdayDialog() {
+  if (!dobDialog || !dobPicker) return;
+  setDobPickerLimits();
+  const existing = normalizeDob(dobField?.value);
+  if (existing) dobPicker.value = existing;
+  if (typeof dobDialog.showModal === "function") dobDialog.showModal();
+  else dobPicker.focus();
+}
+function closeBirthdayDialog() {
+  if (dobDialog?.open) dobDialog.close();
+}
+openDobPicker?.addEventListener("click", openBirthdayDialog);
+dobField?.addEventListener("click", openBirthdayDialog);
+dobField?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openBirthdayDialog();
   }
 });
-dobPicker?.addEventListener("change", () => {
-  if (!dobField || !dobPicker.value) return;
-  const [year, month, day] = dobPicker.value.split("-");
-  dobField.value = `${day}/${month}/${year}`;
-  dobField.setCustomValidity("");
+closeDobDialog?.addEventListener("click", closeBirthdayDialog);
+cancelDob?.addEventListener("click", closeBirthdayDialog);
+dobDialog?.addEventListener("click", (event) => {
+  if (event.target === dobDialog) closeBirthdayDialog();
 });
-if (dobField) {
-  // Mobile numeric keyboards often omit the "/" key. Insert separators as
-  // the participant types so DD/MM/YYYY works consistently on phones/tablets.
-  dobField.setAttribute("inputmode", "numeric");
-  dobField.setAttribute("autocomplete", "bday");
-  dobField.setAttribute("maxlength", "10");
-  dobField.addEventListener("input", () => {
-    const digits = dobField.value.replace(/\D/g, "").slice(0, 8);
-    const formatted = digits.length <= 2
-      ? digits
-      : digits.length <= 4
-        ? `${digits.slice(0, 2)}/${digits.slice(2)}`
-        : `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
-    if (dobField.value !== formatted) {
-      dobField.value = formatted;
-      dobField.setSelectionRange(formatted.length, formatted.length);
-    }
+confirmDob?.addEventListener("click", () => {
+  if (!dobPicker?.value) {
+    dobPicker?.reportValidity();
+    return;
+  }
+  const [year, month, day] = dobPicker.value.split("-");
+  const normalized = normalizeDob(dobPicker.value);
+  const age = participantAgeFromDob(normalized);
+  if (!normalized || age === null || age < 11 || age > 40) {
+    dobPicker.setCustomValidity("Participant age must be between 11 and 40 years.");
+    dobPicker.reportValidity();
+    return;
+  }
+  dobPicker.setCustomValidity("");
+  if (dobField) {
+    dobField.value = `${day}/${month}/${year}`;
     dobField.setCustomValidity("");
-  });
-  dobField.addEventListener("blur", () => {
-    const normalized = normalizeDob(dobField.value);
-    dobField.setCustomValidity(
-      !normalized ? "Enter a valid birthday in DD/MM/YYYY format (for example, 25/08/2008)." :
-      (() => {
-        const age = participantAgeFromDob(normalized);
-        return age === null || age < 11 || age > 40 ? "Participant age must be between 11 and 40 years." : "";
-      })()
-    );
-  });
-}
+  }
+  closeBirthdayDialog();
+});
+dobPicker?.addEventListener("change", () => dobPicker.setCustomValidity(""));
 // ---- Final submission ----
 
 const form = $("registerForm");

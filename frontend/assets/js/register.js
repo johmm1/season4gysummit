@@ -155,7 +155,9 @@ const dobField = $("dob");
 const dobPicker = $("dobPicker");
 $("openDobPicker")?.addEventListener("click", () => {
   if (!dobPicker) return;
-  // showPicker is supported by modern mobile browsers; click is the fallback.
+  // Keep the native date input visible and invoke its picker from the button.
+  // Some mobile browsers reject showPicker unless the input is rendered and focusable.
+  dobPicker.focus({ preventScroll: true });
   try {
     if (typeof dobPicker.showPicker === "function") dobPicker.showPicker();
     else dobPicker.click();
@@ -176,7 +178,7 @@ if (dobField) {
   dobField.setAttribute("autocomplete", "bday");
   dobField.setAttribute("maxlength", "10");
   dobField.addEventListener("input", () => {
-    const digits = dobField.value.replace(/\\D/g, "").slice(0, 8);
+    const digits = dobField.value.replace(/\D/g, "").slice(0, 8);
     const formatted = digits.length <= 2
       ? digits
       : digits.length <= 4

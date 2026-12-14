@@ -211,7 +211,7 @@ router.get(
     const { rows, count } = await User.findAndCountAll({
       where,
       include,
-      order: [["createdAt", "DESC"]],
+      order: [["fullName", "ASC"], ["id", "ASC"]],
       offset: (page - 1) * pageSize,
       limit: pageSize,
       distinct: true,

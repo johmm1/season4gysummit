@@ -123,11 +123,28 @@ function selectValueAsInt(id) {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** Accept manually typed DD/MM/YYYY (or YYYY-MM-DD) and validate a real calendar date. */
+function normalizeDob(value) {
+  const raw = String(value || "").trim();
+  let year, month, day;
+  let match = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if (match) [, day, month, year] = match;
+  else {
+    match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!match) return null;
+    [, year, month, day] = match;
+  }
+  year = Number(year); month = Number(month); day = Number(day);
+  const dob = new Date(year, month - 1, day);
+  if (dob.getFullYear() !== year || dob.getMonth() !== month - 1 || dob.getDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 /** Validate the participant age at registration (11–40 inclusive). */
 function participantAgeFromDob(value) {
-  if (!value) return null;
-  const dob = new Date(value + "T00:00:00");
-  if (Number.isNaN(dob.getTime())) return null;
+  const normalized = normalizeDob(value);
+  if (!normalized) return null;
+  const dob = new Date(normalized + "T00:00:00");
   const today = new Date();
   let age = today.getFullYear() - dob.getFullYear();
   if (today.getMonth() < dob.getMonth() || (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) age--;
@@ -136,13 +153,15 @@ function participantAgeFromDob(value) {
 
 const dobField = $("dob");
 if (dobField) {
-  const today = new Date();
-  const dateOnly = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  dobField.min = dateOnly(new Date(today.getFullYear() - 40, today.getMonth(), today.getDate()));
-  dobField.max = dateOnly(new Date(today.getFullYear() - 11, today.getMonth(), today.getDate()));
-  dobField.addEventListener("change", () => {
-    const age = participantAgeFromDob(dobField.value);
-    dobField.setCustomValidity(age === null || age < 11 || age > 40 ? "Participant age must be between 11 and 40 years." : "");
+  dobField.addEventListener("blur", () => {
+    const normalized = normalizeDob(dobField.value);
+    dobField.setCustomValidity(
+      !normalized ? "Enter a valid birthday in DD/MM/YYYY format (for example, 25/08/2008)." :
+      (() => {
+        const age = participantAgeFromDob(normalized);
+        return age === null || age < 11 || age > 40 ? "Participant age must be between 11 and 40 years." : "";
+      })()
+    );
   });
 }
 // ---- Final submission ----
@@ -170,9 +189,10 @@ $("phone")?.addEventListener("input", () => {
 form?.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const participantAge = participantAgeFromDob($("dob")?.value);
-  if (participantAge === null || participantAge < 11 || participantAge > 40) {
-    $("dob")?.setCustomValidity("Participant age must be between 11 and 40 years.");
+  const normalizedDob = normalizeDob($("dob")?.value);
+  const participantAge = participantAgeFromDob(normalizedDob);
+  if (!normalizedDob || participantAge === null || participantAge < 11 || participantAge > 40) {
+    $("dob")?.setCustomValidity(!normalizedDob ? "Enter a valid birthday in DD/MM/YYYY format (for example, 25/08/2008)." : "Participant age must be between 11 and 40 years.");
     $("dob")?.reportValidity();
     return;
   }
@@ -215,7 +235,7 @@ form?.addEventListener("submit", async (e) => {
         otherPresbyteryName: $("otherPresbyteryName")?.value.trim() || undefined,
         otherParishName: $("otherParishName")?.value.trim() || undefined,
         otherChurchName: $("otherChurchName")?.value.trim() || undefined,
-        dateOfBirth: $("dob")?.value || undefined,
+        dateOfBirth: normalizeDob($("dob")?.value) || undefined,
         gender: $("gender")?.value || undefined,
         emergencyContactName: $("emergencyName")?.value.trim() || undefined,
         emergencyContactPhone: $("emergencyPhone")?.value.trim() || undefined,

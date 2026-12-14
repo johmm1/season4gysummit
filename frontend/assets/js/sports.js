@@ -930,7 +930,7 @@ function renderOverviewFixtures(events) {
   tbody.innerHTML = visible.length ? visible.map((e) => {
     const date = e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Date TBD";
     const clockTime = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "—";
-    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
     const time = sequence ? `After ${sequence[1]}` : clockTime;
     const score = e.scoreHome == null || e.scoreAway == null ? "—" : `${e.scoreHome} – ${e.scoreAway}`;
     return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.name || "Fixture")}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;

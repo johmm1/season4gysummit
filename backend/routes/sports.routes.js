@@ -241,7 +241,39 @@ router.post(
   })
 );
 
-// ---- Teams (seeded per parish/category — never created from the app) ----
+// ---- Teams (one boys' football and one girls' volleyball team per parish) ----
+
+// Idempotently provision missing parish teams from the live parish table. This
+// repairs installations where the original seed command was never run, without
+// deleting or overwriting existing rosters or team metadata.
+router.post(
+  "/teams/ensure",
+  requireAuth,
+  requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
+  asyncHandler(async (req, res) => {
+    const parishes = await Parish.findAll({ order: [["name", "ASC"]] });
+    let created = 0;
+    for (const parish of parishes) {
+      for (const [category, gender] of [["Football", "MALE"], ["Volleyball", "FEMALE"]]) {
+        const [, wasCreated] = await SportsTeam.findOrCreate({
+          where: { parishId: parish.id, category },
+          defaults: { name: `${parish.name} ${category}`, gender },
+        });
+        if (wasCreated) created++;
+      }
+    }
+    const teams = await SportsTeam.findAll({
+      where: { category: { [Op.in]: ["Football", "Volleyball"] } },
+      attributes: ["id", "parishId", "category"],
+    });
+    res.json({
+      parishes: parishes.length,
+      created,
+      footballTeams: teams.filter((team) => team.category === "Football").length,
+      volleyballTeams: teams.filter((team) => team.category === "Volleyball").length,
+    });
+  })
+);
 
 router.get(
   "/teams",

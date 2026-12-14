@@ -2,9 +2,8 @@
 const { Router } = require("express");
 const { z } = require("zod");
 const { Op } = require("sequelize");
-const { sequelize, SportsEvent, SportsEntry, SportsTeam, SportsTeamMember, DanceScore, JudgeScore, User, Parish } = require("../models");
+const { sequelize, SportsEvent, SportsEntry, SportsTeam, SportsTeamMember, User, Parish } = require("../models");
 const planner = require("../services/fixturePlanner");
-const judging = require("../services/judgingService");
 const { requireAuth, requireRole } = require("../middleware/auth");
 const { asyncHandler, ApiError } = require("../middleware/errorHandler");
 const { logAction } = require("../services/auditService");
@@ -17,25 +16,6 @@ const router = Router();
 const SPORT_PARISH_IDS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15];
 const officialParishWhere = { id: { [Op.in]: SPORT_PARISH_IDS } };
 
-
-// Sports > General > Enable Football/Volleyball/Dance — a real switch on
-// whether new fixtures can be created in that category, not just a label.
-async function assertCategoryEnabled(category) {
-  const general = await getForm("generalSportsForm");
-  const c = category.toLowerCase();
-  if (c.includes("football") && general.enableFootball === false) {
-    throw new ApiError(403, "Football is currently disabled in Sports settings.");
-  }
-  if (c.includes("volleyball") && general.enableVolleyball === false) {
-    throw new ApiError(403, "Volleyball is currently disabled in Sports settings.");
-  }
-  if (c.includes("dance") && general.enableDance === false) {
-    throw new ApiError(403, "Dance is currently disabled in Sports settings.");
-  }
-  if (c.includes("folk") && general.enableFolkSong === false) {
-    throw new ApiError(403, "Folk Song is currently disabled in Sports settings.");
-  }
-}
 
 router.get(
   "/me",
@@ -53,7 +33,8 @@ router.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const where = req.query.category ? { category: req.query.category } : {};
+    const where = { category: { [Op.in]: PLAN_CATEGORIES } };
+    if (req.query.category && PLAN_CATEGORIES.includes(req.query.category)) where.category = req.query.category;
     const events = await SportsEvent.findAll({ where, order: [["startsAt", "ASC"]] });
     res.json({ events });
   })
@@ -61,7 +42,7 @@ router.get(
 
 const eventSchema = z.object({
   name: z.string().min(2).max(120),
-  category: z.string().min(2).max(60),
+  category: z.enum(["Football", "Volleyball"]),
   gender: z.enum(["MALE", "FEMALE", "MIXED"]),
   startsAt: z.string(),
   venue: z.string().min(2).max(120),
@@ -78,7 +59,7 @@ router.post(
   requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
   asyncHandler(async (req, res) => {
     const body = eventSchema.parse(req.body);
-    await assertCategoryEnabled(body.category);
+
     const event = await SportsEvent.create({ ...body, ...(body.category === "Volleyball" ? { gender: "FEMALE" } : {}) });
     res.status(201).json({ event });
   })
@@ -115,7 +96,6 @@ router.post(
   requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
   asyncHandler(async (req, res) => {
     const body = bracketSchema.parse(req.body);
-    await assertCategoryEnabled(body.category);
 
     const { round, slots } = BRACKET_SIZES[body.teams.length];
     const start = new Date(body.firstRoundStartsAt);
@@ -272,7 +252,7 @@ router.post(
       }
     }
     const teams = await SportsTeam.findAll({
-      where: { category: { [Op.in]: ["Football", "Volleyball"] } },
+      where: { category: { [Op.in]: ["Football", "Volleyball"] }, parishId: { [Op.in]: SPORT_PARISH_IDS } },
       attributes: ["id", "parishId", "category"],
     });
     res.json({
@@ -436,9 +416,8 @@ router.get(
     const category = req.query.category;
     if (!category) throw new ApiError(400, "category query param is required");
 
-    const rules = await getForm("footballRulesForm");
-    const winPoints = Number(rules.footballWinPoints) || 3;
-    const drawPoints = Number(rules.footballDrawPoints) || 1;
+    const winPoints = 3;
+    const drawPoints = 1;
 
     const events = await SportsEvent.findAll({
       where: { category, status: "COMPLETED", round: "GROUP" },
@@ -469,95 +448,6 @@ router.get(
   })
 );
 
-// ---- Dance judging ----
-
-const danceScoreSchema = z.object({
-  judgeName: z.string().min(2).max(120),
-  themeScore: z.number().min(0).max(100),
-  creativityScore: z.number().min(0).max(100),
-  syncScore: z.number().min(0).max(100),
-  presenceScore: z.number().min(0).max(100),
-  costumeScore: z.number().min(0).max(100),
-  comments: z.string().max(500).optional(),
-});
-
-router.post(
-  "/:id/dance-scores",
-  requireAuth,
-  requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
-  asyncHandler(async (req, res) => {
-    const event = await SportsEvent.findByPk(req.params.id);
-    if (!event) throw new ApiError(404, "Event not found");
-    const body = danceScoreSchema.parse(req.body);
-
-    const [score] = await DanceScore.upsert(
-      { ...body, sportsEventId: event.id },
-      { returning: true }
-    );
-    res.status(201).json({ score });
-    await logAction(req.auth.userId, "DANCE_SCORE_SUBMITTED", "sports", event.id, { judgeName: body.judgeName });
-  })
-);
-
-// Weighted total per Sports > Dance Scoring settings — defaults to equal
-// 20% weights (matching the admin UI's default sliders) if unset.
-function weightedTotal(score, weights) {
-  const w = {
-    theme: Number(weights.danceWeightTheme ?? 20),
-    creativity: Number(weights.danceWeightCreativity ?? 20),
-    sync: Number(weights.danceWeightSync ?? 20),
-    presence: Number(weights.danceWeightPresence ?? 20),
-    costume: Number(weights.danceWeightCostume ?? 20),
-  };
-  const totalWeight = w.theme + w.creativity + w.sync + w.presence + w.costume || 100;
-  const raw =
-    (score.themeScore * w.theme) +
-    (score.creativityScore * w.creativity) +
-    (score.syncScore * w.sync) +
-    (score.presenceScore * w.presence) +
-    (score.costumeScore * w.costume);
-  return raw / totalWeight;
-}
-
-router.get(
-  "/:id/dance-scores",
-  requireAuth,
-  requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
-  asyncHandler(async (req, res) => {
-    const scores = await DanceScore.findAll({ where: { sportsEventId: req.params.id } });
-    const weights = await getForm("danceScoringForm");
-    const withTotals = scores.map((s) => ({ ...s.toJSON(), weightedTotal: weightedTotal(s, weights) }));
-    const average = withTotals.length ? withTotals.reduce((sum, s) => sum + s.weightedTotal, 0) / withTotals.length : null;
-    res.json({ scores: withTotals, average });
-  })
-);
-
-// Ranks every Dance performance by average weighted judge score — the
-// leaderboard Dance Competition > "Winner Criteria" points toward.
-router.get(
-  "/dance-leaderboard",
-  requireAuth,
-  asyncHandler(async (_req, res) => {
-    const [events, weights] = await Promise.all([
-      SportsEvent.findAll({ where: { category: "Dance" }, include: [{ model: DanceScore, as: "danceScores" }] }),
-      getForm("danceScoringForm"),
-    ]);
-
-    const leaderboard = events
-      .map((e) => {
-        const scores = e.danceScores || [];
-        const average = scores.length
-          ? scores.reduce((sum, s) => sum + weightedTotal(s, weights), 0) / scores.length
-          : null;
-        return { eventId: e.id, name: e.name, teamHome: e.teamHome, judgeCount: scores.length, average };
-      })
-      .filter((r) => r.average !== null)
-      .sort((a, b) => b.average - a.average);
-
-    res.json({ leaderboard });
-  })
-);
-
 // ---- Groups, day-by-day planning, advancement -------------------------------
 //
 // POST /plan-fixtures        build groups + fixtures for a category and spread
@@ -567,7 +457,7 @@ router.get(
 // GET  /groups               group tables (or heat rankings for Dance)
 // GET  /schedule             every fixture grouped by event day
 
-const PLAN_CATEGORIES = ["Football", "Volleyball", "Dance", "Folk Song"];
+const PLAN_CATEGORIES = ["Football", "Volleyball"];
 
 const planSchema = z.object({
   category: z.enum(PLAN_CATEGORIES),
@@ -575,7 +465,6 @@ const planSchema = z.object({
   poolB: z.array(z.string().min(1).max(80)).length(5).optional(),
   poolAMatches: z.array(z.array(z.string().min(1).max(80)).length(2)).length(3).optional(),
   poolBMatches: z.array(z.array(z.string().min(1).max(80)).length(2)).length(2).optional(),
-  groupCount: z.number().int().min(1).max(8).optional(), // judged competitions only; Football/Volleyball always use 4 groups
   days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).optional(),
   venues: z.array(z.string().min(1).max(120)).optional(),
   slots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).optional(),
@@ -604,11 +493,9 @@ router.post(
   requireRole("SUPER_ADMIN", "ADMIN", "SPORTS_ADMIN"),
   asyncHandler(async (req, res) => {
     const body = planSchema.parse(req.body);
-    await assertCategoryEnabled(body.category);
 
-    // Every parish gets a team in each competition. Create any that are
-    // missing (e.g. Folk Song was added after the original seed).
-    const allParishes = await Parish.findAll();
+    // Only the 11 participating Githunguri Presbytery parishes can enter either sport.
+    const allParishes = await Parish.findAll({ where: officialParishWhere });
     for (const parish of allParishes) {
       await SportsTeam.findOrCreate({
         where: { parishId: parish.id, category: body.category },
@@ -616,7 +503,7 @@ router.post(
       });
     }
     if (body.category === "Volleyball") await SportsTeam.update({ gender: "FEMALE" }, { where: { category: "Volleyball" } });
-    const teams = await SportsTeam.findAll({ where: { category: body.category }, order: [["name", "ASC"]] });
+    const teams = await SportsTeam.findAll({ where: { category: body.category, parishId: { [Op.in]: SPORT_PARISH_IDS } }, order: [["name", "ASC"]] });
     if (teams.length === 0) {
       throw new ApiError(400, `No parishes exist yet, so there are no ${body.category} teams to plan.`);
     }
@@ -639,7 +526,6 @@ router.post(
     const common = {
       ...dates,
       days: body.days,
-      groupCount: judging.isJudged(body.category) ? body.groupCount : undefined,
       poolA: body.poolA,
       poolB: body.poolB,
       poolAMatches: body.poolAMatches,
@@ -651,22 +537,8 @@ router.post(
 
     let plan;
     try {
-      if (judging.isJudged(body.category)) {
-        plan = planner.planJudged({ ...common, category: body.category });
-      } else {
-        const rules = body.category === "Football" ? await getForm("footballRulesForm") : {};
-        const duration = Number(rules.footballDuration);
-        const options = { ...common, category: body.category, slots: body.slots, maxPerDay: body.maxPerDay,
-          durationMin: Number.isFinite(duration) && duration >= 20 && duration <= 120 ? duration : undefined };
-        if (["Football", "Volleyball"].includes(body.category)) {
-          if (teams.length !== 11) {
-            throw new Error(`The ${body.category} cup requires exactly 11 parish teams (found ${teams.length}). Check the parish/team setup before generating fixtures.`);
-          }
-          plan = planner.planElevenChurchCup(options);
-        } else {
-          plan = planner.planGroupCompetition(options);
-        }
-      }
+      if (teams.length !== 11) throw new Error(`The ${body.category} cup requires exactly 11 parish teams (found ${teams.length}).`);
+      plan = planner.planElevenChurchCup({ ...common, category: body.category, slots: body.slots, maxPerDay: body.maxPerDay });
     } catch (err) {
       throw new ApiError(400, err.message);
     }
@@ -742,20 +614,11 @@ router.post(
   asyncHandler(async (req, res) => {
     const { category } = advanceSchema.parse(req.body);
 
-    const judged = judging.isJudged(category);
-    const groupEvents = await SportsEvent.findAll({
-      where: { category, round: "GROUP" },
-      include: judged
-        ? [{ model: JudgeScore, as: "judgeScores", required: false }, ...(category === "Dance" ? [{ model: DanceScore, as: "danceScores", required: false }] : [])]
-        : [],
-    });
+    const groupEvents = await SportsEvent.findAll({ where: { category, round: "GROUP" } });
     if (!groupEvents.length) throw new ApiError(404, `No ${category} group fixtures found. Plan the fixtures first.`);
-
-    const hasElevenChurchCup = ["Football", "Volleyball"].includes(category) && groupEvents.some((e) => /^PA[1-3]$/.test(e.bracketSlot || ""));
+    const hasElevenChurchCup = groupEvents.some((e) => /^PA[1-3]$/.test(e.bracketSlot || ""));
     const pending = groupEvents.filter((e) => e.status !== "COMPLETED");
-    if (!judged && pending.length && !hasElevenChurchCup) {
-      throw new ApiError(409, `${pending.length} group fixture(s) are still to be completed.`);
-    }
+    if (pending.length && !hasElevenChurchCup) throw new ApiError(409, `${pending.length} group fixture(s) are still to be completed.`);
 
     // Eleven-parish progression for both team sports. Best loser is the closest defeat
     // by score differential, then the highest score (sets won/lost for volleyball).
@@ -810,35 +673,9 @@ router.post(
       return res.json({category,stage:"FINALS",filled,finalists:semiWinners,thirdPlace:semiLosers});
     }
 
-    // ---------- Dance / Folk Song: top two per heat by judges' average ----------
-    if (judged) {
-      const unscored = groupEvents.filter((e) => judging.judgeCount(e) === 0);
-      if (unscored.length) {
-        throw new ApiError(409, `${unscored.length} performance(s) have no judge marks yet: ${unscored.map((e) => e.teamHome).join(", ")}.`);
-      }
-      const weights = await getForm("danceScoringForm");
-      const scored = groupEvents.map((e) => ({ team: e.teamHome, group: e.group, average: judging.eventAverage(e, weights) }));
-      const byGroup = {};
-      for (const r of scored) (byGroup[r.group] = byGroup[r.group] || []).push(r);
-      const finalists = Object.values(byGroup)
-        .flatMap((list) => list.sort((a, b) => b.average - a.average).slice(0, 2))
-        .sort((a, b) => a.average - b.average); // lowest-ranked performs first, best last
-
-      const finals = await SportsEvent.findAll({ where: { category, round: "FINAL" }, order: [["startsAt", "ASC"]] });
-      let filled = 0;
-      for (let i = 0; i < finals.length && i < finalists.length; i++) {
-        if (finals[i].status !== "SCHEDULED") continue;
-        await finals[i].update({ teamHome: finalists[i].team });
-        filled++;
-      }
-      await logAction(req.auth.userId, "FINALISTS_ADVANCED", "sports", null, { category, filled });
-      return res.json({ category, finalists: finalists.map((f) => ({ team: f.team, group: f.group, average: Number(f.average.toFixed(2)) })), filled });
-    }
-
     // ---------- Football / Volleyball: ONLY group winners go to the semi-finals ----------
-    const rules = category === "Football" ? await getForm("footballRulesForm") : {};
-    const winPoints = category === "Football" ? Number(rules.footballWinPoints) || 3 : 3;
-    const drawPoints = category === "Football" ? Number(rules.footballDrawPoints) || 1 : 0;
+    const winPoints = 3;
+    const drawPoints = category === "Football" ? 1 : 0;
     const tables = rankGroupTables(groupEvents, winPoints, drawPoints);
     const letters = Object.keys(tables).sort();
     const seeds = planner.KNOCKOUT_SEEDS[letters.length];
@@ -876,39 +713,13 @@ router.get(
   "/groups",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const where = { round: "GROUP" };
-    if (req.query.category) where.category = req.query.category;
-    const events = await SportsEvent.findAll({
-      where,
-      include: [
-        { model: DanceScore, as: "danceScores", required: false },
-        { model: JudgeScore, as: "judgeScores", required: false },
-      ],
-      order: [["startsAt", "ASC"]],
-    });
-
-    const rules = await getForm("footballRulesForm");
-    const winPoints = Number(rules.footballWinPoints) || 3;
-    const drawPoints = Number(rules.footballDrawPoints) || 1;
-    const weights = await getForm("danceScoringForm");
-
+    const where = { round: "GROUP", category: { [Op.in]: PLAN_CATEGORIES } };
+    if (req.query.category && PLAN_CATEGORIES.includes(req.query.category)) where.category = req.query.category;
+    const events = await SportsEvent.findAll({ where, order: [["startsAt", "ASC"]] });
     const result = [];
     for (const category of [...new Set(events.map((e) => e.category))].sort()) {
-      const catEvents = events.filter((e) => e.category === category);
-      if (judging.isJudged(category)) {
-        const byGroup = {};
-        for (const e of catEvents) {
-          const average = judging.eventAverage(e, weights);
-          (byGroup[e.group] = byGroup[e.group] || []).push({ team: e.teamHome, startsAt: e.startsAt, venue: e.venue, judgeCount: judging.judgeCount(e), average });
-        }
-        for (const g of Object.keys(byGroup).sort()) {
-          const teams = byGroup[g].sort((a, b) => (b.average ?? -1) - (a.average ?? -1) || new Date(a.startsAt) - new Date(b.startsAt));
-          result.push({ category, group: g, type: "heat", teams });
-        }
-      } else {
-        const tables = rankGroupTables(catEvents, category === "Football" ? winPoints : 3, category === "Football" ? drawPoints : 0);
-        for (const g of Object.keys(tables).sort()) result.push({ category, group: g, type: "table", teams: tables[g] });
-      }
+      const tables = rankGroupTables(events.filter((e) => e.category === category), 3, category === "Football" ? 1 : 0);
+      for (const group of Object.keys(tables).sort()) result.push({ category, group, type: "table", teams: tables[group] });
     }
     res.json({ groups: result });
   })
@@ -918,8 +729,8 @@ router.get(
   "/schedule",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const where = {};
-    if (req.query.category) where.category = req.query.category;
+    const where = { category: { [Op.in]: PLAN_CATEGORIES } };
+    if (req.query.category && PLAN_CATEGORIES.includes(req.query.category)) where.category = req.query.category;
     const events = await SportsEvent.findAll({ where, order: [["startsAt", "ASC"]] });
 
     const days = new Map();

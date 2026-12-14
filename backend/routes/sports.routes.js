@@ -416,8 +416,9 @@ router.get(
     const category = req.query.category;
     if (!["Football", "Volleyball"].includes(category)) throw new ApiError(400, "Choose Football or Volleyball.");
 
+    if (!["Football", "Volleyball"].includes(category)) throw new ApiError(400, "Choose Football or Volleyball.");
     const winPoints = 3;
-    const drawPoints = 1;
+    const drawPoints = category === "Football" ? 1 : 0;
 
     const events = await SportsEvent.findAll({
       where: { category, status: "COMPLETED", round: "GROUP" },

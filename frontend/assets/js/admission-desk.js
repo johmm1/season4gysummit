@@ -29,13 +29,29 @@ document.querySelectorAll(".desk-tab").forEach((tab) => {
 });
 
 // ---------- totals ----------
+let statsRequestInFlight = false;
 async function loadStats() {
+  if (statsRequestInFlight) return;
+  statsRequestInFlight = true;
   try {
     const s = await apiFetch("/admission/summary");
     $("statRegistered").textContent = s.registered;
     $("statAdmitted").textContent = s.admitted;
-  } catch (err) { /* totals are a convenience; never block the desk */ }
+  } catch (err) {
+    console.warn("Could not refresh admission totals:", err.message);
+  } finally {
+    statsRequestInFlight = false;
+  }
 }
+
+// Keep desk totals current even when registrations/admissions are made by
+// another staff member or through another page/device.
+setInterval(() => {
+  if (!document.hidden) loadStats();
+}, 10000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadStats();
+});
 
 // ---------- search ----------
 const runSearch = debounce(async () => {

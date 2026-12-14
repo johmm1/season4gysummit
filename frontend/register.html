@@ -152,17 +152,41 @@ document.querySelectorAll("[data-password-target]").forEach((button) => {
     button.setAttribute("aria-pressed", String(reveal));
   });
 });
-const formSteps = document.querySelectorAll(".form-step");
-const stepIndicators = document.querySelectorAll(".step");
-function showStep(step) {
-  formSteps.forEach((item) => { item.style.display = "none"; });
-  stepIndicators.forEach((item) => { item.classList.remove("active"); });
-  formSteps[step].style.display = "block";
-  stepIndicators[step].classList.add("active");
+const formSteps = [...document.querySelectorAll(".form-step")];
+const stepIndicators = [...document.querySelectorAll(".step")];
+function showStep(step, focusInvalid = false) {
+  formSteps.forEach((item, index) => {
+    item.style.display = index === step ? "block" : "none";
+    item.classList.toggle("active", index === step);
+  });
+  stepIndicators.forEach((item, index) => item.classList.toggle("active", index === step));
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (focusInvalid) {
+    requestAnimationFrame(() => {
+      const invalid = formSteps[step]?.querySelector(":invalid");
+      if (invalid) {
+        invalid.focus({ preventScroll: true });
+        invalid.reportValidity();
+      }
+    });
+  }
 }
-document.getElementById("next1").onclick = () => showStep(1);
-document.getElementById("next2").onclick = () => showStep(2);
+function validateStep(step) {
+  const fields = [...(formSteps[step]?.querySelectorAll("input, select, textarea") || [])]
+    .filter((field) => !field.disabled && field.willValidate);
+  const invalid = fields.find((field) => !field.checkValidity());
+  if (invalid) {
+    showStep(step, true);
+    return false;
+  }
+  return true;
+}
+document.getElementById("next1").onclick = () => {
+  if (validateStep(0)) showStep(1);
+};
+document.getElementById("next2").onclick = () => {
+  if (validateStep(1)) showStep(2);
+};
 document.getElementById("back1").onclick = () => showStep(0);
 document.getElementById("back2").onclick = () => showStep(1);
 const medicalChoice = document.getElementById("hasMedical");

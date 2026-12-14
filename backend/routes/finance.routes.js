@@ -15,7 +15,7 @@ router.get("/parish-slots", asyncHandler(async (_req, res) => {
   const [parishes, allocations, registeredRows, admittedRows] = await Promise.all([
     Parish.findAll({ attributes: ["id", "name"], order: [["name", "ASC"]], raw: true }),
     GroupBankReference.findAll({ where: { code: { [Op.like]: "SYS-PARISH-SLOT-%" }, isActive: true }, attributes: ["code", "totalSlots"], raw: true }),
-    User.findAll({ attributes: ["parishId", [sequelize.fn("COUNT", sequelize.col("id")), "count"]], where: { role: "PARTICIPANT", parishId: { [Op.ne]: null } }, group: ["parishId"], raw: true }),
+    User.findAll({ attributes: ["parishId", [sequelize.fn("COUNT", sequelize.col("id")), "count"]], where: { role: "PARTICIPANT", isSlotExempt: false, parishId: { [Op.ne]: null } }, group: ["parishId"], raw: true }),
     Attendance.findAll({
       attributes: [[sequelize.col("user.parishId"), "parishId"], [sequelize.fn("COUNT", sequelize.fn("DISTINCT", sequelize.col("Attendance.userId"))), "count"]],
       include: [{ model: User, as: "user", attributes: [], where: { role: "PARTICIPANT" } }],
@@ -53,7 +53,7 @@ router.put("/parish-slots/:parishId", asyncHandler(async (req, res) => {
 router.get("/accounts", asyncHandler(async (_req, res) => {
   const [entries, participants, settings, received] = await Promise.all([
     FinanceEntry.findAll({ order: [["entryDate", "DESC"], ["createdAt", "DESC"]], limit: 500 }),
-    User.count({ where: { role: "PARTICIPANT" } }),
+    User.count({ where: { role: "PARTICIPANT", isSlotExempt: false } }),
     require("../services/settingsService").getForm("generalSettingsForm"),
     Registration.sum("amountPaid", { where: { paidAt: { [Op.ne]: null } } }),
   ]);
@@ -76,8 +76,8 @@ router.delete("/accounts/:id", asyncHandler(async (req, res) => {
 
 router.get("/summary", asyncHandler(async (_req, res) => {
   const [registeredCount, admittedCount, byTicketType, congregationCount] = await Promise.all([
-    User.count({ where: { role: "PARTICIPANT" } }),
-    Attendance.count({ where: { type: "CHECK_IN" }, distinct: true, col: "userId" }),
+    User.count({ where: { role: "PARTICIPANT", isSlotExempt: false } }),
+    Attendance.count({ where: { type: "CHECK_IN" }, distinct: true, col: "userId", include: [{ model: User, as: "user", where: { role: "PARTICIPANT", isSlotExempt: false }, attributes: [] }] }),
     Registration.findAll({
       attributes: ["ticketType", [Registration.sequelize.fn("COUNT", "*"), "count"]],
       group: ["ticketType"],

@@ -86,7 +86,8 @@ function wireTabs() {
 async function initTeamRosters() {
   try {
     const { items } = await apiFetch("/structure/parishes");
-    parishes = items;
+    const participatingParishIds = new Set([1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15]);
+    parishes = items.filter((p) => participatingParishIds.has(Number(p.id)));
     const parishSelect = $("parish");
     if (parishSelect) {
       parishSelect.innerHTML =
@@ -124,11 +125,13 @@ async function loadParishesOverview() {
   if (!tbody) return;
   try {
     const { items } = await apiFetch("/structure/parishes/overview");
-    if (!items.length) {
+    const participatingParishIds = new Set([1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15]);
+    const sportsParishes = items.filter((p) => participatingParishIds.has(Number(p.id)));
+    if (!sportsParishes.length) {
       tbody.innerHTML = `<tr><td colspan="11">No parishes found.</td></tr>`;
       return;
     }
-    tbody.innerHTML = items
+    tbody.innerHTML = sportsParishes
       .map(
         (p) => `
         <tr data-id="${p.id}">

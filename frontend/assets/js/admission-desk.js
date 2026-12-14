@@ -179,7 +179,12 @@ function renderPerson(p) {
   });
   $("assignDorm")?.addEventListener("click", () => {
     const v = $("dormSelect").value;
-    act(`/admission/${p.id}/dormitory`, { dormitoryId: v ? Number(v) : null }, v ? "Dormitory assigned." : "Dormitory cleared.");
+    const nextId = v ? Number(v) : null;
+    if (nextId === (p.dormitory?.id ?? null)) {
+      showSuccess(`${p.fullName} is already assigned to ${p.dormitory?.name || "no dormitory"}. Bed count unchanged.`);
+      return;
+    }
+    act(`/admission/${p.id}/dormitory`, { dormitoryId: nextId }, v ? "Dormitory assigned." : "Dormitory cleared.");
   });
   $("admitBtn")?.addEventListener("click", async () => {
     if (!p.dormitory && dormitories.length && !confirm("No dormitory assigned yet. Admit anyway?")) return;

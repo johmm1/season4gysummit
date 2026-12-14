@@ -5,8 +5,9 @@ import { apiFetch, showError, formatDateTime, displayTime, escapeHtml, setText, 
 const user = await requireSession();
 let allEvents = [];
 let groupTables = []; // GET /sports/groups: group tables (Football/Volleyball) and heats (Folk Song/Dance)
-const JUDGED = new Set(["Dance", "Folk Song"]);
-const SPORT_NAMES = { football: "Football", volleyball: "Girls’ Volleyball", dance: "Dance", folksong: "Folk Song" };
+const JUDGED = new Set();
+const TEAM_SPORTS = new Set(["Football", "Volleyball"]);
+const SPORT_NAMES = { football: "Football", volleyball: "Volleyball" };
 
 /** Event date/time in East Africa Time, whatever the viewer's device time zone is. */
 function eat(startsAt) {
@@ -100,18 +101,18 @@ function clearFixturePlaceholders() {
 async function loadFixtures(category) {
   try {
     const { events } = await apiFetch(category ? `/sports?category=${encodeURIComponent(category)}` : "/sports");
-    allEvents = events;
+    allEvents = events.filter((event) => TEAM_SPORTS.has(event.category));
     try {
       groupTables = (await apiFetch("/sports/groups")).groups || [];
     } catch {
       groupTables = [];
     }
     applyFilters();
-    renderResults(events.filter((e) => e.status === "COMPLETED"));
-    renderToday(events);
-    renderStandings(events);
-    renderBracket(events);
-    renderDanceSchedule(events);
+    renderResults(allEvents.filter((e) => e.status === "COMPLETED"));
+    renderToday(allEvents);
+    renderStandings(allEvents);
+    renderBracket(allEvents);
+    renderDanceSchedule(allEvents);
   } catch (err) {
     const table = $("fixturesTable");
     if (table) table.innerHTML = `<tr><td colspan="7">Fixtures could not be refreshed. Please try again.</td></tr>`;
@@ -286,7 +287,7 @@ function renderDanceSchedule(events) {
   if (!tbody) return;
   const section = $("danceScheduleSection");
   const judged = JUDGED.has(activeSport);
-  if (section) section.style.display = judged ? "" : "none"; // only on the Dance / Folk Song tabs
+  if (section) section.style.display = "none"; // Dance and Folk Song are not team sports in this summit
   if (!judged) return;
   const list = events.filter((e) => e.category === activeSport);
   if (!list.length) {
@@ -322,7 +323,8 @@ async function loadTimetable() {
   if (!$("timetableSection")) return;
   try {
     const [{ days }, { groups }] = await Promise.all([apiFetch("/sports/schedule"), apiFetch("/sports/groups")]);
-    timetableDays = days;
+    timetableDays = days.map((day) => ({ ...day, events: (day.events || []).filter((event) => TEAM_SPORTS.has(event.category)) })).filter((day) => day.events.length);
+    groups = groups.filter((group) => TEAM_SPORTS.has(group.category));
     if (!days.length) {
       renderGroups([]);
       return;

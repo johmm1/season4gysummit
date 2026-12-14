@@ -1,12 +1,6 @@
 // Y-Summit Season 4 2026 — admin sports management
 //
-// SCOPE NOTE: sports.html's markup includes an extremely elaborate mockup
-// (football/volleyball/dance tabs, knockout bracket generation, judge
-// scoring forms, MVP/top-scorer leaderboards). The backend schema (and this
-// file) covers the durable core that a tournament actually needs: creating
-// fixtures, updating live scores/status, and listing results/standings.
-// Bracket auto-generation and dance judging panels aren't backed by an API
-// yet — those buttons are left as-is rather than faked with local state.
+// Sports centre competitions are Football and Volleyball only.
 import { requireAdminSession, wireLogoutButton } from "./auth.js";
 import { apiFetch, showError, showSuccess, formatDateTime, escapeHtml, $ } from "./utils.js";
 import { initFixturePlanner } from "./fixture-planner.js";

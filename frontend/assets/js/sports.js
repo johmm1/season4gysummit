@@ -23,6 +23,9 @@ let allEventsCache = [];
 const admin = await requireAdminSession();
 if (admin) {
   wireLogoutButton();
+  // Bind navigation before any API request so slow roster/fixture loads cannot
+  // leave the page stuck on Overview.
+  wireTabs();
   await loadEvents();
   // Re-read fixtures from the database while the admin Sports page is open.
   window.setInterval(() => loadEvents(), 30000);
@@ -33,7 +36,6 @@ if (admin) {
   $("sportsSearch")?.addEventListener("input", () => renderFixturesTable(allEventsCache));
   initFixturePlanner({ onSaved: async () => { await loadEvents(); await loadTeamsOverview($("teamsOverviewFilter")?.value); } });
   await initTeamRosters();
-  wireTabs();
   await initLiveMatchControl();
   await loadSportsDashboardStats();
   // Keep the summary cards current while the Sports Centre remains open.
@@ -46,20 +48,31 @@ if (admin) {
 }
 
 function wireTabs() {
-  document.querySelectorAll(".sports-tab[data-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".sports-tab").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.querySelectorAll(".sports-section").forEach((s) => s.classList.remove("active-section"));
-      const target = document.getElementById(`${btn.dataset.tab}Tab`);
-      if (target) target.classList.add("active-section");
-      // Refresh competition-specific panels when their tab is opened.
-      // This prevents the master Fixtures view from being the only panel
-      // that ever receives the current database response.
-      if (btn.dataset.tab === "football" || btn.dataset.tab === "volleyball" || btn.dataset.tab === "fixtures") {
-        loadEvents();
-      }
+  const navigation = document.querySelector(".sports-navigation");
+  if (!navigation || navigation.dataset.tabsWired === "true") return;
+  navigation.dataset.tabsWired = "true";
+  // Delegate clicks from the navigation bar so every tab is handled even
+  // when its icon or label is the clicked element.
+  navigation.addEventListener("click", (event) => {
+    const btn = event.target.closest(".sports-tab[data-tab]");
+    if (!btn || !navigation.contains(btn)) return;
+    const tabName = btn.dataset.tab;
+    document.querySelectorAll(".sports-tab[data-tab]").forEach((tab) => {
+      const active = tab === btn;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
     });
+    document.querySelectorAll(".sports-section").forEach((section) => {
+      section.classList.toggle("active-section", section.id === `${tabName}Tab`);
+    });
+    // Refresh live competition data whenever a relevant panel is opened.
+    if (["football", "volleyball", "fixtures", "teams"].includes(tabName)) {
+      loadEvents();
+      if (tabName === "teams") {
+        loadTeamsOverview($("teamsOverviewFilter")?.value);
+        loadSportsDashboardStats();
+      }
+    }
   });
 }
 
@@ -355,6 +368,7 @@ async function removePlayer(userId) {
     await loadRoster();
     await loadPlayerPicker($("parish")?.value);
     await loadTeamsOverview($("teamsOverviewFilter")?.value);
+    await loadSportsDashboardStats();
   } catch (err) {
     showError(err.message || "Could not remove this player.");
   }
@@ -879,10 +893,29 @@ async function loadSportsDashboardStats() {
     };
     for (const [elementId, category] of Object.entries(categories)) {
       const element = $(elementId);
-      if (element) element.textContent = teams.filter((team) => team.category === category).length.toLocaleString("en-KE");
+      if (element) {
+        const count = teams.filter((team) => String(team.category || "").trim().toLowerCase() === category.toLowerCase()).length;
+        element.textContent = count.toLocaleString("en-KE");
+      }
     }
 
-    const registeredPlayers = teams.reduce((total, team) => total + (Number(team.memberCount) || 0), 0);
+    // Count distinct participants, not roster slots: the same participant
+    // may appear in more than one competition and should only count once.
+    const playerIds = new Set();
+    let rosterSlots = 0;
+    let hasMemberIds = false;
+    for (const team of teams) {
+      const members = Array.isArray(team.members) ? team.members : [];
+      rosterSlots += Number(team.memberCount) || members.length;
+      for (const member of members) {
+        const userId = member.userId || member.user?.id;
+        if (userId) {
+          hasMemberIds = true;
+          playerIds.add(String(userId));
+        }
+      }
+    }
+    const registeredPlayers = hasMemberIds ? playerIds.size : rosterSlots;
     const playersElement = $("registeredPlayers");
     if (playersElement) playersElement.textContent = registeredPlayers.toLocaleString("en-KE");
 

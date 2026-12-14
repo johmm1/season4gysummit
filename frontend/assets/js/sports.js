@@ -13,19 +13,19 @@ import { initFixturePlanner } from "./fixture-planner.js";
 import { loadPageSettings, wireSettingsForms, wireSettingsFileUploads } from "./settingsHelpers.js";
 import { initLiveMatchControl } from "./live-match-control.js";
 
-const SPORTS_FORMS = ["generalSportsForm", "footballRulesForm", "volleyballRulesForm", "danceCompetitionForm", "danceScoringForm"];
+const SPORTS_FORMS = ["generalSportsForm", "footballRulesForm", "volleyballRulesForm"];
 
 let parishes = [];
 let currentTeam = null;
 let currentMembers = [];
 let allEventsCache = [];
 
+// Navigation is local UI and must remain usable even if the API session check
+// is temporarily unavailable. Protected data/actions still require server auth.
+wireTabs();
 const admin = await requireAdminSession();
 if (admin) {
   wireLogoutButton();
-  // Bind navigation before any API request so slow roster/fixture loads cannot
-  // leave the page stuck on Overview.
-  wireTabs();
   await loadEvents();
   // Re-read fixtures from the database while the admin Sports page is open.
   window.setInterval(() => loadEvents(), 30000);
@@ -889,8 +889,7 @@ async function loadSportsDashboardStats() {
     const categories = {
       footballTeams: "Football",
       volleyballTeams: "Volleyball",
-      danceTeams: "Dance",
-    };
+          };
     for (const [elementId, category] of Object.entries(categories)) {
       const element = $(elementId);
       if (element) {

@@ -4,8 +4,7 @@ import { apiFetch, showError, formatDateTime, displayTime, escapeHtml, setText, 
 
 const user = await requireSession();
 let allEvents = [];
-let groupTables = []; // GET /sports/groups: group tables (Football/Volleyball) and heats (Folk Song/Dance)
-const JUDGED = new Set();
+let groupTables = []; // GET /sports/groups: group tables for Football and Volleyball
 const TEAM_SPORTS = new Set(["Football", "Volleyball"]);
 const SPORT_NAMES = { football: "Football", volleyball: "Volleyball" };
 
@@ -15,14 +14,13 @@ function eat(startsAt) {
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const stripSport = (team) => String(team || "").replace(/\s+(Football|Volleyball|Dance|Folk Song)\s*$/i, "");
+const stripSport = (team) => String(team || "").replace(/\s+(Football|Volleyball)\s*$/i, "");
 
 function stageLabel(event) {
   if (event.bracketSlot === "THIRD") return "Third-place";
   if (event.round === "QUARTER") return "Cross-pool";
   if (event.round === "GROUP") {
     if (event.category === "Football" || event.category === "Volleyball") return `Pool ${event.group || ""}`.trim();
-    if (JUDGED.has(event.category)) return `Heat ${event.group || ""}`.trim();
     return event.group ? `Group ${event.group}` : "Group stage";
   }
   if (event.round === "SEMI") return "Semi-final";
@@ -91,7 +89,7 @@ function wireSportTabs() {
     applyFilters();
     renderStandings(allEvents);
     renderBracket(allEvents);
-    renderDanceSchedule(allEvents);
+    
     // Refresh the selected sport in the background; navigation remains instant.
     loadFixtures(sport);
   });
@@ -136,7 +134,7 @@ async function loadFixtures(category) {
     renderToday(allEvents);
     renderStandings(allEvents);
     renderBracket(allEvents);
-    renderDanceSchedule(allEvents);
+    
   } catch (err) {
     const table = $("fixturesTable");
     if (table) table.innerHTML = `<tr><td colspan="7">Fixtures could not be refreshed. Please try again.</td></tr>`;
@@ -184,13 +182,11 @@ function renderFixtures(events) {
     .map((e) => {
       const { date, time } = eat(e.startsAt);
       const statusClass = e.status === "COMPLETED" ? "badge-success" : e.status === "ONGOING" ? "badge-danger" : e.status === "CANCELLED" ? "badge-outline" : "badge-warning";
-      const judged = JUDGED.has(e.category);
-      // Judged performances have one team: show the heat / final instead of "vs TBD".
       const roundTag = stageLabel(e);
       const home = escapeHtml(stripSport(e.teamHome) || "TBD");
-      const middle = judged ? "·" : "VS";
-      const away = judged ? escapeHtml(roundTag) : escapeHtml(stripSport(e.teamAway) || "TBD");
-      const score = !judged && e.status === "COMPLETED" && e.scoreHome != null ? ` <strong>${e.scoreHome} : ${e.scoreAway}</strong>` : "";
+      const middle = "VS";
+      const away = escapeHtml(stripSport(e.teamAway) || "TBD");
+      const score = e.status === "COMPLETED" && e.scoreHome != null ? ` <strong>${e.scoreHome} : ${e.scoreAway}</strong>` : "";
       return `
       <tr class="${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
         <td>${escapeHtml(shortDate(date))}</td>
@@ -208,11 +204,6 @@ function renderFixtures(events) {
 function renderResults(completed) {
   const container = $("resultsContainer");
   if (!container) return;
-  if (!completed.length) {
-    container.innerHTML = "<p>No results yet.</p>";
-    return;
-  }
-  completed = completed.filter((e) => !JUDGED.has(e.category));
   if (!completed.length) {
     container.innerHTML = "<p>No results yet.</p>";
     return;
@@ -241,15 +232,9 @@ function renderToday(events) {
 function renderStandings(events) {
   const tbody = $("standingsTable");
   if (!tbody) return;
-  const card = tbody.closest("section, .card");
-  const judged = JUDGED.has(activeSport);
-  // Dance / Folk Song have no points table: their heat rankings are in "Groups" above.
-  if (card) card.style.display = judged ? "none" : "";
-  if (judged) return;
-
   updateGroupFilterLabels();
   const groupFilter = $("groupFilter")?.value;
-  // Server-side tables use the win/draw points set in Sports settings.
+  // Server-side tables use the standard football points (3 for a win, 1 for a draw).
   const tables = groupTables.filter((g) => g.type === "table" && g.category === activeSport && (!groupFilter || groupFilter === "all" || g.group === groupFilter));
   const rows = tables.flatMap((g) => g.teams.map((t) => ({ ...t, group: g.group })));
   if (groupFilter === "all" || !groupFilter) rows.sort((a, b) => b.points - a.points || b.gd - a.gd || b.gf - a.gf || a.team.localeCompare(b.team));
@@ -306,40 +291,10 @@ function renderBracket(events) {
   }
 }
 
-function renderDanceSchedule(events) {
-  const tbody = $("danceScheduleTable");
-  if (!tbody) return;
-  const section = $("danceScheduleSection");
-  const judged = JUDGED.has(activeSport);
-  if (section) section.style.display = "none"; // Dance and Folk Song are not team sports in this summit
-  if (!judged) return;
-  const list = events.filter((e) => e.category === activeSport);
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="6">No ${escapeHtml(activeSport)} schedule published yet.</td></tr>`;
-    return;
-  }
-  tbody.innerHTML = list
-    .map((e, i) => {
-      const { date, time } = eat(e.startsAt);
-      const round = e.round === "FINAL" ? "Grand Final" : e.group ? `Heat ${e.group}` : "";
-      return `
-      <tr class="${mine(e.teamHome) ? "mine" : ""}">
-        <td>${i + 1}</td>
-        <td>${escapeHtml(stripSport(e.teamHome) || "To be decided")}</td>
-        <td>${escapeHtml(round)}</td>
-        <td>${escapeHtml(e.venue)}</td>
-        <td>${escapeHtml(shortDate(date))} · ${escapeHtml(displayTime(time))}</td>
-        <td>${escapeHtml(e.status)}</td>
-      </tr>`;
-    })
-    .join("");
-}
-
-
 /* ==========================================================
    EVENT TIMETABLE + GROUPS
    Fed by GET /sports/schedule (every fixture grouped by event day)
-   and GET /sports/groups (group tables / dance heats). Rows for the
+   and GET /sports/groups (pool tables). Rows for the
    participant's own parish are highlighted.
    ========================================================== */
 

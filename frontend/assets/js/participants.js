@@ -267,12 +267,8 @@ async function exportAllFilteredParticipantsPdf() {
       index + 1,
       u.admissionCard?.cardNumber || "—",
       u.fullName || "—",
-      u.username || "—",
       u.Parish?.name || u.Church?.name || "—",
       u.gender || "—",
-      u.dateOfBirth ? ageFromDob(u.dateOfBirth) : "—",
-      u.phone || "—",
-      u.medicalCondition || "None",
       u.registration?.status || "—",
       u.admissionCard?.isRevoked ? "Revoked" : u.admissionCard ? "Issued" : "Not issued",
       u.attendances?.some((a) => a.type === "CHECK_IN") ? "Checked in" : "Not checked in",
@@ -295,8 +291,8 @@ async function exportAllFilteredParticipantsPdf() {
     doc.autoTable({
       startY: 39,
       head: [[
-        "#", "Admission Code", "Full Name", "Username", "Parish", "Gender",
-        "Age", "Phone", "Medical Information", "Registration", "Admission", "Attendance",
+        "#", "Admission Code", "Full Name", "Parish", "Gender",
+        "Registration", "Admission", "Attendance",
       ]],
       body,
       theme: "grid",

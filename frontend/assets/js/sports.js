@@ -10,10 +10,7 @@
 import { requireAdminSession, wireLogoutButton } from "./auth.js";
 import { apiFetch, showError, showSuccess, formatDateTime, escapeHtml, $ } from "./utils.js";
 import { initFixturePlanner } from "./fixture-planner.js";
-import { loadPageSettings, wireSettingsForms, wireSettingsFileUploads } from "./settingsHelpers.js";
 import { initLiveMatchControl } from "./live-match-control.js";
-
-const SPORTS_FORMS = ["generalSportsForm", "footballRulesForm", "volleyballRulesForm"];
 
 let parishes = [];
 let currentTeam = null;
@@ -38,13 +35,11 @@ if (admin) {
   await initTeamRosters();
   await initLiveMatchControl();
   await loadSportsDashboardStats();
+  $("refreshSportsOverview")?.addEventListener("click", async () => { await loadEvents(); await loadSportsDashboardStats(); });
   // Keep the summary cards current while the Sports Centre remains open.
   window.setInterval(loadSportsDashboardStats, 30000);
   wireEditFixtureModal();
   wireReportExports();
-  await loadPageSettings(SPORTS_FORMS);
-  wireSettingsForms();
-  wireSettingsFileUploads();
 }
 
 function wireTabs() {
@@ -445,7 +440,7 @@ async function computeChampions() {
   try {
     const { events } = await apiFetch("/sports");
     const champions = {};
-    for (const category of ["Football", "Volleyball", "Dance"]) {
+    for (const category of ["Football", "Volleyball"]) {
       const categoryEvents = events.filter((e) => e.category === category);
       const final = categoryEvents.find((e) => e.bracketSlot === "FINAL" && e.status === "COMPLETED");
       if (final && final.scoreHome != null && final.scoreAway != null && final.scoreHome !== final.scoreAway) {
@@ -880,7 +875,6 @@ function exportPrayerListTemplate() {
 function wireReportExports() {
   $("exportFootball")?.addEventListener("click", () => exportFixtureResults(["Football"]));
   $("exportVolleyball")?.addEventListener("click", () => exportFixtureResults(["Volleyball"]));
-  $("exportDance")?.addEventListener("click", () => exportFixtureResults(["Dance", "Folk Song"]));
   $("exportAll")?.addEventListener("click", () => exportFixtureResults([...new Set(allEventsCache.map((event) => event.category))]));
   $("exportTeams")?.addEventListener("click", exportTeamLists);
   $("exportStandings")?.addEventListener("click", exportStandingsCsv);
@@ -896,62 +890,49 @@ function wireReportExports() {
    ========================================================== */
 async function loadSportsDashboardStats() {
   try {
-    const [{ teams }, { events }] = await Promise.all([
-      apiFetch("/sports/teams"),
-      apiFetch("/sports"),
-    ]);
-
-    const categories = {
-      footballTeams: "Football",
-      volleyballTeams: "Volleyball",
-          };
-    for (const [elementId, category] of Object.entries(categories)) {
-      const element = $(elementId);
-      if (element) {
-        const count = teams.filter((team) => String(team.category || "").trim().toLowerCase() === category.toLowerCase()).length;
-        element.textContent = count.toLocaleString("en-KE");
-      }
+    const [{ teams }, { events }] = await Promise.all([apiFetch("/sports/teams"), apiFetch("/sports")]);
+    const participatingTeams = teams.filter((team) => ["Football", "Volleyball"].includes(team.category));
+    if ($("totalSportsTeams")) $("totalSportsTeams").textContent = participatingTeams.length.toLocaleString("en-KE");
+    for (const [id, category] of Object.entries({ footballTeams: "Football", volleyballTeams: "Volleyball" })) {
+      const element = $(id); if (element) element.textContent = participatingTeams.filter((team) => team.category === category).length.toLocaleString("en-KE");
     }
-
-    // Count distinct participants, not roster slots: the same participant
-    // may appear in more than one competition and should only count once.
-    const playerIds = new Set();
-    let rosterSlots = 0;
-    let hasMemberIds = false;
-    for (const team of teams) {
+    const playerIds = new Set(); let rosterSlots = 0; let hasMemberIds = false;
+    for (const team of participatingTeams) {
       const members = Array.isArray(team.members) ? team.members : [];
       rosterSlots += Number(team.memberCount) || members.length;
-      for (const member of members) {
-        const userId = member.userId || member.user?.id;
-        if (userId) {
-          hasMemberIds = true;
-          playerIds.add(String(userId));
-        }
-      }
+      for (const member of members) { const id = member.userId || member.user?.id; if (id) { hasMemberIds = true; playerIds.add(String(id)); } }
     }
-    const registeredPlayers = hasMemberIds ? playerIds.size : rosterSlots;
-    const playersElement = $("registeredPlayers");
-    if (playersElement) playersElement.textContent = registeredPlayers.toLocaleString("en-KE");
-
-    const now = new Date();
-    const localDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
-    }).format(now);
-    const todaysFixtures = events.filter((event) => {
-      if (!event.startsAt) return false;
-      const eventDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
-      }).format(new Date(event.startsAt));
-      return eventDate === localDate;
-    }).length;
-    const fixturesElement = $("todaysFixtures");
-    if (fixturesElement) fixturesElement.textContent = todaysFixtures.toLocaleString("en-KE");
-
-    const completedMatches = events.filter((event) => event.status === "COMPLETED").length;
-    const completedElement = $("completedMatches");
-    if (completedElement) completedElement.textContent = completedMatches.toLocaleString("en-KE");
+    if ($("registeredPlayers")) $("registeredPlayers").textContent = (hasMemberIds ? playerIds.size : rosterSlots).toLocaleString("en-KE");
+    const now = new Date(), fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" });
+    const localDate = fmt.format(now);
+    const todays = events.filter((e) => e.startsAt && fmt.format(new Date(e.startsAt)) === localDate).length;
+    if ($("todaysFixtures")) $("todaysFixtures").textContent = todays.toLocaleString("en-KE");
+    if ($("completedMatches")) $("completedMatches").textContent = events.filter((e) => e.status === "COMPLETED").length.toLocaleString("en-KE");
+    renderOverviewTeams(participatingTeams); renderOverviewFixtures(events);
   } catch (err) {
     console.error("Sports dashboard summary could not refresh:", err);
-    // Keep the last successfully loaded values visible during a temporary API issue.
+    if ($("overviewTeamsTable")) $("overviewTeamsTable").innerHTML = '<tr><td colspan="4">Could not load teams. Use Refresh to try again.</td></tr>';
+    if ($("overviewFixturesTable")) $("overviewFixturesTable").innerHTML = '<tr><td colspan="9">Could not load fixtures. Use Refresh to try again.</td></tr>';
   }
 }
+
+function renderOverviewTeams(teams) {
+  const tbody = $("overviewTeamsTable"); if (!tbody) return;
+  const sorted = [...teams].sort((a,b) => a.category.localeCompare(b.category) || (a.Parish?.name || "").localeCompare(b.Parish?.name || ""));
+  if ($("overviewTeamCount")) $("overviewTeamCount").textContent = `${sorted.length} teams from 11 parishes`;
+  tbody.innerHTML = sorted.length ? sorted.map((t) => `<tr><td>${escapeHtml(t.category === "Football" ? "Boys’ Football" : "Girls’ Volleyball")}</td><td>${escapeHtml(t.Parish?.name || "—")}</td><td>${escapeHtml(t.name)}</td><td>${Number(t.memberCount || 0)}</td></tr>`).join("") : '<tr><td colspan="4">No participating teams found in the database.</td></tr>';
+}
+
+function renderOverviewFixtures(events) {
+  const tbody = $("overviewFixturesTable"); if (!tbody) return;
+  const visible = events.filter((e) => ["Football", "Volleyball"].includes(e.category)).sort((a,b) => new Date(a.startsAt || 0) - new Date(b.startsAt || 0));
+  if ($("overviewFixtureCount")) $("overviewFixtureCount").textContent = `${visible.length} fixtures`;
+  tbody.innerHTML = visible.length ? visible.map((e) => {
+    const date = e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Date TBD";
+    const time = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "—";
+    const score = e.scoreHome == null || e.scoreAway == null ? "—" : `${e.scoreHome} – ${e.scoreAway}`;
+    const stage = [e.group ? `Pool ${e.group}` : "", e.round && e.round !== "GROUP" ? e.round : ""].filter(Boolean).join(" / ") || "—";
+    return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(stage)}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;
+  }).join("") : '<tr><td colspan="9">No football or volleyball fixtures found in the database.</td></tr>';
+}
+

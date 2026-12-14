@@ -233,7 +233,15 @@ router.post("/:userId/mark-paid", ...staff, asyncHandler(async (req, res) => {
       lock: t.LOCK.UPDATE,
     });
     if (!allocation) throw new ApiError(409, "Finance has not awarded admission slots to " + user.Parish.name + " yet.");
-    if (Number(allocation.usedSlots || 0) >= Number(allocation.totalSlots || 0)) {
+    // Reconcile the allocation against all existing paid registrations, including
+    // payments recorded before slot reservation was introduced.
+    const alreadyPaid = await Registration.count({
+      where: { paidAt: { [Op.ne]: null } },
+      include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: user.Parish.id }, attributes: [] }],
+      transaction: t,
+    });
+    allocation.usedSlots = alreadyPaid;
+    if (alreadyPaid >= Number(allocation.totalSlots || 0)) {
       throw new ApiError(409, "All " + allocation.totalSlots + " slots awarded to " + user.Parish.name + " have been used. Ask Finance to award more slots.");
     }
 
@@ -323,13 +331,9 @@ router.post("/:userId/admit", ...staff, asyncHandler(async (req, res) => {
     const previous = await Attendance.findOne({ where: { userId: user.id, type: "CHECK_IN" }, transaction: t });
     if (previous && !label.toLowerCase().startsWith("re-entry")) throw new ApiError(409, "This participant has already been admitted.");
     if (!user.Parish) throw new ApiError(409, "This participant has no parish assigned. Update their parish before admission.");
-    const parish = await Parish.findByPk(user.Parish.id, { transaction: t, lock: t.LOCK.UPDATE });
-    const allocations = await GroupBankReference.findAll({ where: { code: { [Op.like]: "SYS-PARISH-SLOT-" + parish.id }, parish: parish.name, isActive: true }, transaction: t, lock: t.LOCK.UPDATE });
-    const totalSlots = allocations.reduce((sum, row) => sum + Number(row.totalSlots || 0), 0);
-    const admitted = await Attendance.count({ where: { type: "CHECK_IN" }, include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: parish.id }, attributes: [] }], transaction: t });
-    if (admitted >= totalSlots) throw new ApiError(409, "All paid admission slots for " + parish.name + " have been used up. Add more parish slots before admitting another participant.");
+    // The parish slot was reserved atomically when this participant was marked paid.
     await Attendance.create({ userId: user.id, type: "CHECK_IN", label: label || "Admission desk", scannedById: req.auth.userId }, { transaction: t });
-    await logAction(req.auth.userId, "ADMISSION_ADMIT", "user", user.id, { parishId: parish.id, admittedBefore: admitted, allocatedSlots: totalSlots });
+    await logAction(req.auth.userId, "ADMISSION_ADMIT", "user", user.id, { parishId: user.Parish.id, slotReservedAtPayment: true });
   });
   clearCache();
   res.status(201).json({ participant: await describe(req.params.userId) });

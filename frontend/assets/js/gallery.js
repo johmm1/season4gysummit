@@ -109,7 +109,7 @@ function setText(id, value) {
 
 function populateAlbumOptions() {
   const known = new Set(PRESET_ALBUMS);
-  const extra = [...new Set(items.map((i) => i.albumName).filter((a) => a && !known.has(a)))];
+  const extra = [...new Set(items.map((i) => i.albumName).filter((a) => a && !known.has(a)))].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
   if (!extra.length) return;
   for (const selectId of ["galleryAlbum", "albumSelect"]) {
     const select = $(selectId);
@@ -186,7 +186,7 @@ function renderAlbumShareActions() {
     if (!albums.has(name)) albums.set(name, []);
     albums.get(name).push(item);
   });
-  const entries = [...albums.entries()].filter(([, photos]) => photos.length);
+  const entries = [...albums.entries()].filter(([, photos]) => photos.length).sort(([a], [b]) => a.localeCompare(b, "en", { sensitivity: "base" }));
   host.innerHTML = entries.length ? [
     '<div class="panel-header"><h2><i class="fa-brands fa-whatsapp"></i> Share Gallery Albums</h2></div>',
     '<p>Share all approved public photos in an album together. Choose your GYS Summit Channel in WhatsApp and press Send.</p>',

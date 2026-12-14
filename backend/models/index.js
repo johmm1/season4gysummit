@@ -70,6 +70,8 @@ const User = sequelize.define("User", {
   disability: { type: DataTypes.STRING(500), allowNull: true },
   avatarUrl: { type: DataTypes.STRING(500), allowNull: true },
   isActive: { type: DataTypes.BOOLEAN, defaultValue: true },
+  // Developer/test accounts can remain paid and admitted without consuming parish admission slots.
+  isSlotExempt: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   lastLoginAt: { type: DataTypes.DATE, allowNull: true },
 }, {
   indexes: [{ fields: ["role"] }, { fields: ["presbyteryId"] }, { fields: ["role", "parishId"] }],

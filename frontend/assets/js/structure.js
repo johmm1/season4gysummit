@@ -20,7 +20,7 @@ let allChurches = [];
 async function loadPresbyteryOptions() {
   try {
     const { items } = await apiFetch("/structure/presbyteries");
-    const options = items.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+    const options = [...items].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })).map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
     $("newParishPresbytery").innerHTML = options;
   } catch (err) {
     showError(err.message);
@@ -54,7 +54,7 @@ function wireAddPresbytery() {
 }
 
 async function loadParishOptionsForChurchForm(parishes) {
-  const options = parishes.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  const options = [...parishes].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })).map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
   $("newChurchParish").innerHTML = options;
 }
 
@@ -69,7 +69,7 @@ async function loadParishes() {
       return;
     }
 
-    tbody.innerHTML = items.map((p) => `
+    tbody.innerHTML = [...items].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })).map((p) => `
       <tr data-id="${p.id}">
         <td>${escapeHtml(p.name)}</td>
         <td>${escapeHtml(p.Presbytery?.name || "—")}</td>
@@ -152,7 +152,7 @@ function renderChurches(items) {
     tbody.innerHTML = `<tr><td colspan="4">No churches found.</td></tr>`;
     return;
   }
-  tbody.innerHTML = items.map((c) => `
+  tbody.innerHTML = [...items].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "en", { sensitivity: "base" })).map((c) => `
     <tr data-id="${c.id}">
       <td>${escapeHtml(c.name)}</td>
       <td>${escapeHtml(c.Parish?.name || "—")}</td>

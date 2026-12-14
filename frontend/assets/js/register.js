@@ -262,7 +262,7 @@ form?.addEventListener("submit", async (e) => {
       body: {
         fullName: $("fullname").value.trim(),
         username: $("username").value.trim(),
-        email: $("email").value.trim(),
+        email: $("email").value.trim() || null,
         password,
         phone: $("phone").value.trim(),
         presbyteryChoice: $("presbytery")?.value === "other" ? "other" : "listed",

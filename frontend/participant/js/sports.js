@@ -175,7 +175,7 @@ function renderFixtures(events) {
   if (!events.length) { container.innerHTML = '<p class="empty-state">No fixtures scheduled yet.</p>'; return; }
   container.innerHTML = events.map((e) => {
     const { date, time } = eat(e.startsAt);
-    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
     const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(time);
     const status = e.status || "SCHEDULED";
     const statusClass = status === "COMPLETED" ? "completed" : status === "ONGOING" ? "live" : "upcoming";

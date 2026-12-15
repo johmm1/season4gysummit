@@ -6,7 +6,7 @@ const { z } = require("zod");
 const { Op } = require("sequelize");
 const rateLimit = require("express-rate-limit");
 const { OAuth2Client } = require("google-auth-library");
-const { sequelize, User, Registration, Attendance, AdmissionCard, GroupBankReference, Presbytery, Parish, Church, SystemSetting, ADMIN_ROLES } = require("../models");
+const { sequelize, User, Registration, Attendance, AdmissionCard, GroupBankReference, AuditLog, Presbytery, Parish, Church, SystemSetting, ADMIN_ROLES } = require("../models");
 const { signToken } = require("../services/jwtService");
 const { normalizePhone } = require("../services/phoneUtils");
 const { logAction } = require("../services/auditService");
@@ -487,6 +487,7 @@ router.delete(
       await Registration.destroy({ where: { userId: user.id }, transaction: t });
       await Attendance.destroy({ where: { userId: user.id }, transaction: t });
       await AdmissionCard.destroy({ where: { userId: user.id }, transaction: t });
+      await AuditLog.update({ actorId: null }, { where: { actorId: user.id }, transaction: t });
       await User.destroy({ where: { id: user.id }, transaction: t });
       if (snapshot.wasPaid && user.parishId) {
         const allocation = await GroupBankReference.findOne({

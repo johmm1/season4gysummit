@@ -170,56 +170,36 @@ function applyFilters() {
 }
 
 function renderFixtures(events) {
-  const table = $("fixturesTable");
-  if (!table) return;
-  const tbody = table.tagName === "TABLE" ? table.querySelector("tbody") || table : table;
-
-  if (!events.length) {
-    tbody.innerHTML = `<tr><td colspan="7">No fixtures scheduled yet.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = events
-    .map((e) => {
-      const { date, time } = eat(e.startsAt);
-      const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
-      const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(time);
-      const statusClass = e.status === "COMPLETED" ? "badge-success" : e.status === "ONGOING" ? "badge-danger" : e.status === "CANCELLED" ? "badge-outline" : "badge-warning";
-      const roundTag = stageLabel(e);
-      const home = escapeHtml(stripSport(e.teamHome) || "TBD");
-      const middle = "VS";
-      const away = escapeHtml(stripSport(e.teamAway) || "TBD");
-      const score = e.status === "COMPLETED" && e.scoreHome != null ? ` <strong>${e.scoreHome} : ${e.scoreAway}</strong>` : "";
-      return `
-      <tr class="${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
-        <td>${escapeHtml(shortDate(date))}</td>
-        <td>${escapeHtml(timeLabel)}</td>
-        <td><small class="fixture-stage">${escapeHtml(roundTag)}</small><br>${home}</td>
-        <td>${middle}</td>
-        <td>${away}${score}</td>
-        <td>${escapeHtml(e.venue)}</td>
-        <td><span class="badge ${statusClass}">${escapeHtml(e.status)}</span></td>
-      </tr>`;
-    })
-    .join("");
+  const container = $("fixturesTable");
+  if (!container) return;
+  if (!events.length) { container.innerHTML = '<p class="empty-state">No fixtures scheduled yet.</p>'; return; }
+  container.innerHTML = events.map((e) => {
+    const { date, time } = eat(e.startsAt);
+    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
+    const timeLabel = sequence ? `After ${sequence[1]}` : displayTime(time);
+    const status = e.status || "SCHEDULED";
+    const statusClass = status === "COMPLETED" ? "completed" : status === "ONGOING" ? "live" : "upcoming";
+    const home = escapeHtml(stripSport(e.teamHome) || "TBD");
+    const away = escapeHtml(stripSport(e.teamAway) || "TBD");
+    const score = status === "COMPLETED" && e.scoreHome != null && e.scoreAway != null ? `${e.scoreHome} – ${e.scoreAway}` : "VS";
+    return `<article class="sports-match-card ${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
+      <div class="sports-match-card__top"><span>${escapeHtml(e.category)} · ${escapeHtml(stageLabel(e))}</span><span class="sports-match-status ${statusClass}">${escapeHtml(status)}</span></div>
+      <div class="sports-match-card__teams"><strong>${home}</strong><b>${score}</b><strong>${away}</strong></div>
+      <div class="sports-match-card__meta"><span><i class="fa-regular fa-calendar"></i> ${escapeHtml(shortDate(date))}</span><span><i class="fa-regular fa-clock"></i> ${escapeHtml(timeLabel)}</span><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(e.venue || "Venue TBC")}</span></div>
+    </article>`;
+  }).join("");
 }
 
 function renderResults(completed) {
   const container = $("resultsContainer");
   if (!container) return;
-  if (!completed.length) {
-    container.innerHTML = "<p>No results yet.</p>";
-    return;
-  }
-  container.innerHTML = completed
-    .map(
-      (e) => `
-      <div class="result-card">
-        <strong>${escapeHtml(e.teamHome || "TBD")} ${e.scoreHome ?? "-"} : ${e.scoreAway ?? "-"} ${escapeHtml(e.teamAway || "TBD")}</strong>
-        <div>${escapeHtml(e.category)} — ${escapeHtml(e.venue)}</div>
-      </div>`
-    )
-    .join("");
+  if (!completed.length) { container.innerHTML = '<p class="empty-state">No results yet.</p>'; return; }
+  container.innerHTML = completed.map((e) => `
+    <article class="sports-match-card">
+      <div class="sports-match-card__top"><span>${escapeHtml(e.category)} · ${escapeHtml(e.venue || "Venue TBC")}</span><span class="sports-match-status completed">COMPLETED</span></div>
+      <div class="sports-match-card__teams"><strong>${escapeHtml(stripSport(e.teamHome) || "TBD")}</strong><b>${e.scoreHome ?? "-"} – ${e.scoreAway ?? "-"}</b><strong>${escapeHtml(stripSport(e.teamAway) || "TBD")}</strong></div>
+      <div class="sports-match-card__meta"><span><i class="fa-regular fa-calendar"></i> ${escapeHtml(shortDate(eat(e.startsAt).date))}</span><span>Full time</span></div>
+    </article>`).join("");
 }
 
 function renderToday(events) {
@@ -227,9 +207,17 @@ function renderToday(events) {
   if (!container) return;
   const today = eat(new Date()).date;
   const todays = events.filter((e) => eat(e.startsAt).date === today);
-  container.innerHTML = todays.length
-    ? todays.map((e) => `<div class="${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">${escapeHtml(e.category)}: ${escapeHtml(stripSport(e.teamHome) || "TBD")}${e.teamAway ? ` vs ${escapeHtml(stripSport(e.teamAway))}` : ""} — ${formatDateTime(e.startsAt)}</div>`).join("")
-    : "<p>No matches scheduled today.</p>";
+  container.classList.add("sports-match-grid");
+  container.innerHTML = todays.length ? todays.map((e) => {
+    const status = e.status || "SCHEDULED";
+    const statusClass = status === "COMPLETED" ? "completed" : status === "ONGOING" ? "live" : "upcoming";
+    const score = e.scoreHome != null && e.scoreAway != null ? `${e.scoreHome} – ${e.scoreAway}` : "VS";
+    return `<article class="sports-match-card ${mine(`${e.teamHome} ${e.teamAway}`) ? "mine" : ""}">
+      <div class="sports-match-card__top"><span>${escapeHtml(e.category)}</span><span class="sports-match-status ${statusClass}">${escapeHtml(status)}</span></div>
+      <div class="sports-match-card__teams"><strong>${escapeHtml(stripSport(e.teamHome) || "TBD")}</strong><b>${score}</b><strong>${escapeHtml(stripSport(e.teamAway) || "TBD")}</strong></div>
+      <div class="sports-match-card__meta"><span><i class="fa-regular fa-clock"></i> ${formatDateTime(e.startsAt)}</span><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(e.venue || "Venue TBC")}</span></div>
+    </article>`;
+  }).join("") : '<p class="empty-state">No matches scheduled today.</p>';
 }
 
 function renderStandings(events) {

@@ -238,6 +238,25 @@ router.get(
   })
 );
 
+router.delete(
+  "/participants/:id",
+  requireRole("SUPER_ADMIN", "ADMIN"),
+  asyncHandler(async (req, res) => {
+    const user = await User.findByPk(req.params.id);
+    if (!user || user.role !== "PARTICIPANT") throw new ApiError(404, "Participant not found");
+    if (user.id === req.auth.userId) throw new ApiError(400, "You cannot delete your own account.");
+    const deletedParticipant = {
+      id: user.id,
+      fullName: user.fullName,
+      parishId: user.parishId,
+      username: user.username,
+    };
+    await user.destroy();
+    await logAction(req.auth.userId, "PARTICIPANT_DELETED", "participant", deletedParticipant.id, deletedParticipant);
+    res.json({ deleted: true, participant: deletedParticipant });
+  })
+);
+
 router.patch(
   "/participants/:id",
   requireRole(...ADMIN_ROLES),

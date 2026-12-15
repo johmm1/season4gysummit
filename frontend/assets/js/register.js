@@ -215,6 +215,18 @@ confirmDob?.addEventListener("click", () => {
 dobPicker?.addEventListener("change", () => dobPicker.setCustomValidity(""));
 // ---- Final submission ----
 
+// Convert spaces to underscores as the participant types; trim on submission.
+const usernameField = $("username");
+usernameField?.addEventListener("input", () => {
+  const start = usernameField.selectionStart;
+  const end = usernameField.selectionEnd;
+  const next = usernameField.value.replace(/\\s+/gu, "_");
+  if (next !== usernameField.value) {
+    usernameField.value = next;
+    usernameField.setSelectionRange(start, end);
+  }
+});
+
 const form = $("registerForm");
 const duplicatePhoneNotice = $("phoneAlreadyUsedNotice");
 
@@ -273,7 +285,7 @@ form?.addEventListener("submit", async (e) => {
       method: "POST",
       body: {
         fullName: $("fullname").value.trim(),
-        username: $("username").value.trim(),
+        username: $("username").value.trim().replace(/\\s+/gu, "_"),
         email: $("email").value.trim() || null,
         password,
         phone: $("phone").value.trim(),

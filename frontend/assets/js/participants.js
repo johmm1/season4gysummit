@@ -10,6 +10,8 @@ let currentPage = 1;
 let pendingDeleteId = null;
 
 if (admin) {
+  const deleteButton = $("deleteParticipantBtn");
+  if (deleteButton && !["SUPER_ADMIN", "ADMIN"].includes(admin.role)) deleteButton.hidden = true;
   wireLogoutButton();
   await loadParishOptions();
   await Promise.all([loadParticipants(), loadParticipantSummary()]);
@@ -206,11 +208,13 @@ $("cancelDelete")?.addEventListener("click", () => ($("deleteModal").style.displ
 $("confirmDelete")?.addEventListener("click", async () => {
   if (!pendingDeleteId) return;
   try {
-    await apiFetch(`/admin/participants/${pendingDeleteId}`, { method: "PATCH", body: { isActive: false } });
-    showSuccess("Participant deactivated.");
+    await apiFetch(`/admin/participants/${pendingDeleteId}`, { method: "DELETE" });
+    showSuccess("Participant permanently deleted from the database.");
     const modal = $("deleteModal");
     if (modal) modal.style.display = "none";
-    await loadParticipants(currentPage);
+    $("participantDrawer")?.classList.remove("open");
+    pendingDeleteId = null;
+    await Promise.all([loadParticipants(currentPage), loadParticipantSummary()]);
   } catch (err) {
     showError(err.message || "Could not update participant.");
   }

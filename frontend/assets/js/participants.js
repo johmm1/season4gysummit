@@ -200,10 +200,19 @@ $("printProfileBtn")?.addEventListener("click", () => window.print());
 
 $("deleteParticipantBtn")?.addEventListener("click", () => {
   const modal = $("deleteModal");
-  if (modal) modal.style.display = "flex";
+  if (modal) {
+    modal.classList.remove("hidden");
+    modal.style.display = "flex";
+  }
 });
 
-$("cancelDelete")?.addEventListener("click", () => ($("deleteModal").style.display = "none"));
+$("cancelDelete")?.addEventListener("click", () => {
+  const modal = $("deleteModal");
+  if (modal) {
+    modal.style.display = "none";
+    modal.classList.add("hidden");
+  }
+});
 
 $("confirmDelete")?.addEventListener("click", async () => {
   if (!pendingDeleteId) return;
@@ -211,7 +220,10 @@ $("confirmDelete")?.addEventListener("click", async () => {
     await apiFetch(`/admin/participants/${pendingDeleteId}`, { method: "DELETE" });
     showSuccess("Participant permanently deleted from the database.");
     const modal = $("deleteModal");
-    if (modal) modal.style.display = "none";
+    if (modal) {
+      modal.style.display = "none";
+      modal.classList.add("hidden");
+    }
     $("participantDrawer")?.classList.remove("open");
     pendingDeleteId = null;
     await Promise.all([loadParticipants(currentPage), loadParticipantSummary()]);

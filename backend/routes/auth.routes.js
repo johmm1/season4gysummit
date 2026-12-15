@@ -6,7 +6,7 @@ const { z } = require("zod");
 const { Op } = require("sequelize");
 const rateLimit = require("express-rate-limit");
 const { OAuth2Client } = require("google-auth-library");
-const { sequelize, User, Registration, Presbytery, Parish, Church, SystemSetting, ADMIN_ROLES } = require("../models");
+const { sequelize, User, Registration, Attendance, AdmissionCard, GroupBankReference, Presbytery, Parish, Church, SystemSetting, ADMIN_ROLES } = require("../models");
 const { signToken } = require("../services/jwtService");
 const { normalizePhone } = require("../services/phoneUtils");
 const { logAction } = require("../services/auditService");
@@ -471,6 +471,44 @@ router.get(
     });
     if (!user) throw new ApiError(404, "User not found");
     res.json({ user });
+  })
+);
+
+router.delete(
+  "/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const result = await sequelize.transaction(async (t) => {
+      const user = await User.findByPk(req.auth.userId, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!user || user.role !== "PARTICIPANT") throw new ApiError(403, "Only participant accounts can be deleted here.");
+      const snapshot = { id: user.id, fullName: user.fullName, parishId: user.parishId, wasPaid: false, slotReleased: false };
+      const reg = await Registration.findOne({ where: { userId: user.id }, transaction: t, lock: t.LOCK.UPDATE });
+      snapshot.wasPaid = Boolean(reg?.paidAt && !user.isSlotExempt);
+      await Registration.destroy({ where: { userId: user.id }, transaction: t });
+      await Attendance.destroy({ where: { userId: user.id }, transaction: t });
+      await AdmissionCard.destroy({ where: { userId: user.id }, transaction: t });
+      await User.destroy({ where: { id: user.id }, transaction: t });
+      if (snapshot.wasPaid && user.parishId) {
+        const allocation = await GroupBankReference.findOne({
+          where: { code: "SYS-PARISH-SLOT-" + user.parishId },
+          transaction: t, lock: t.LOCK.UPDATE,
+        });
+        if (allocation) {
+          const stillPaid = await Registration.count({
+            where: { paidAt: { [Op.ne]: null } },
+            include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: user.parishId, isSlotExempt: false }, attributes: [] }],
+            transaction: t,
+          });
+          allocation.usedSlots = stillPaid;
+          await allocation.save({ transaction: t });
+          snapshot.slotReleased = true;
+        }
+      }
+      return snapshot;
+    });
+    await logAction(req.auth.userId, "PARTICIPANT_SELF_DELETED", "participant", result.id, result);
+    res.clearCookie(SESSION_COOKIE, { httpOnly: true, secure: process.env.NODE_ENV !== "development", sameSite: "lax", path: "/" });
+    res.json({ deleted: true, slotReleased: result.slotReleased });
   })
 );
 

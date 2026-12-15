@@ -6,7 +6,7 @@ const { z } = require("zod");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const {
-  User, Registration, Attendance, AdmissionCard, SystemSetting, Presbytery, Parish, Church, AuditLog,
+  sequelize, User, Registration, Attendance, AdmissionCard, GroupBankReference, SystemSetting, Presbytery, Parish, Church, AuditLog,
 } = require("../models");
 const { requireAuth, requireRole, ADMIN_ROLES } = require("../middleware/auth");
 const { asyncHandler, ApiError } = require("../middleware/errorHandler");
@@ -242,18 +242,43 @@ router.delete(
   "/participants/:id",
   requireRole("SUPER_ADMIN", "ADMIN"),
   asyncHandler(async (req, res) => {
-    const user = await User.findByPk(req.params.id);
-    if (!user || user.role !== "PARTICIPANT") throw new ApiError(404, "Participant not found");
-    if (user.id === req.auth.userId) throw new ApiError(400, "You cannot delete your own account.");
-    const deletedParticipant = {
-      id: user.id,
-      fullName: user.fullName,
-      parishId: user.parishId,
-      username: user.username,
-    };
-    await user.destroy();
+    if (req.params.id === req.auth.userId) throw new ApiError(400, "You cannot delete your own account.");
+    const deletedParticipant = await sequelize.transaction(async (t) => {
+      const user = await User.findByPk(req.params.id, { transaction: t, lock: t.LOCK.UPDATE });
+      if (!user || user.role !== "PARTICIPANT") throw new ApiError(404, "Participant not found");
+      const snapshot = {
+        id: user.id, fullName: user.fullName, parishId: user.parishId,
+        username: user.username, wasPaid: false, slotReleased: false,
+      };
+      const reg = await Registration.findOne({ where: { userId: user.id }, transaction: t, lock: t.LOCK.UPDATE });
+      snapshot.wasPaid = Boolean(reg?.paidAt && !user.isSlotExempt);
+      // Delete dependent records before the account: Registration has no
+      // database-level CASCADE in older deployments.
+      await Registration.destroy({ where: { userId: user.id }, transaction: t });
+      await Attendance.destroy({ where: { userId: user.id }, transaction: t });
+      await AdmissionCard.destroy({ where: { userId: user.id }, transaction: t });
+      await AuditLog.update({ actorId: null }, { where: { actorId: user.id }, transaction: t });
+      await user.destroy({ transaction: t });
+      if (snapshot.wasPaid && user.parishId) {
+        const allocation = await GroupBankReference.findOne({
+          where: { code: "SYS-PARISH-SLOT-" + user.parishId },
+          transaction: t, lock: t.LOCK.UPDATE,
+        });
+        if (allocation) {
+          const stillPaid = await Registration.count({
+            where: { paidAt: { [Op.ne]: null } },
+            include: [{ model: User, as: "user", where: { role: "PARTICIPANT", parishId: user.parishId, isSlotExempt: false }, attributes: [] }],
+            transaction: t,
+          });
+          allocation.usedSlots = stillPaid;
+          await allocation.save({ transaction: t });
+          snapshot.slotReleased = true;
+        }
+      }
+      return snapshot;
+    });
     await logAction(req.auth.userId, "PARTICIPANT_DELETED", "participant", deletedParticipant.id, deletedParticipant);
-    res.json({ deleted: true, participant: deletedParticipant });
+    res.json({ deleted: true, participant: deletedParticipant, slotReleased: deletedParticipant.slotReleased });
   })
 );
 

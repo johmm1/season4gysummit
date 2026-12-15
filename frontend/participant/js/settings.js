@@ -16,6 +16,21 @@ if (user) {
 
 }
 
+const deleteOwnAccountBtn = $("deleteOwnAccountBtn");
+deleteOwnAccountBtn?.addEventListener("click", async () => {
+  const confirmed = window.confirm("Permanently delete your participant account and registration? This cannot be undone. Any paid parish slot will be returned.");
+  if (!confirmed) return;
+  deleteOwnAccountBtn.disabled = true;
+  try {
+    await apiFetch("/auth/me", { method: "DELETE" });
+    window.alert("Your account has been permanently deleted.");
+    window.location.href = "../login.html";
+  } catch (err) {
+    showError(err.message || "Could not delete your account.");
+    deleteOwnAccountBtn.disabled = false;
+  }
+});
+
 const savedTheme = localStorage.getItem("gySummitTheme") || "vanilla";
 function markActiveSwatch(theme) {
   document.querySelectorAll(".theme-swatch").forEach((b) => b.classList.toggle("active", b.dataset.theme === theme));

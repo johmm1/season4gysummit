@@ -220,7 +220,7 @@ const usernameField = $("username");
 usernameField?.addEventListener("input", () => {
   const start = usernameField.selectionStart;
   const end = usernameField.selectionEnd;
-  const next = usernameField.value.replace(/\\s+/gu, "_");
+  const next = usernameField.value.replace(/\s+/gu, "_");
   if (next !== usernameField.value) {
     usernameField.value = next;
     usernameField.setSelectionRange(start, end);
@@ -285,7 +285,7 @@ form?.addEventListener("submit", async (e) => {
       method: "POST",
       body: {
         fullName: $("fullname").value.trim(),
-        username: $("username").value.trim().replace(/\\s+/gu, "_"),
+        username: $("username").value.trim().replace(/\s+/gu, "_"),
         email: $("email").value.trim() || null,
         password,
         phone: $("phone").value.trim(),

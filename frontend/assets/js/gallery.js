@@ -26,7 +26,16 @@ let items = [];
 let activePreviewId = null;
 const draftKey = "gySummitGalleryDraft";
 
-// Prevent native form navigation immediately. The admin session and initial media\n// load are asynchronous; without this early guard, a quick submit can navigate\n// away before wireUploadForm() installs its async handler, making upload look\n// like a page refresh. The real handler below also calls preventDefault().\ndocument.getElementById("mediaUploadForm")?.addEventListener("submit", (event) => {\n  event.preventDefault();\n}, { capture: true });\n\n// Attach the livestream form handler before any awaited startup requests.\nwirePublicMediaSettings();
+// Prevent native form navigation immediately. The admin session and initial media
+// load are asynchronous; without this early guard, a quick submit can navigate
+// away before wireUploadForm() installs its async handler, making upload look
+// like a page refresh. The real handler below also calls preventDefault().
+document.getElementById("mediaUploadForm")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+}, { capture: true });
+
+// Attach the livestream form handler before any awaited startup requests.
+wirePublicMediaSettings();
 
 const admin = await requireAdminSession();
 if (admin) {
@@ -708,7 +717,7 @@ function renderPublicMediaLinksAdmin() {
     const title = prompt("Media title:", item.title); if (title === null) return;
     const url = prompt("Media URL:", item.url); if (url === null) return;
     const description = prompt("Description:", item.description || ""); if (description === null) return;
-    if (!/^https?:\\/\\//i.test(url.trim())) { showError("Enter a valid web link."); return; }
+    if (!/^https?:\/\//i.test(url.trim())) { showError("Enter a valid web link."); return; }
     const nextLinks = publicMediaLinks.map((link) => link.id === item.id
       ? { ...link, title: title.trim(), url: url.trim(), description: description.trim() }
       : link);

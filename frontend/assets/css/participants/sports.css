@@ -2349,3 +2349,18 @@ font-size:34px;
 @media (max-width:600px){ .timetable-row{ grid-template-columns:56px 1fr; } .timetable-row .tt-venue{ grid-column:2; text-align:left; } }
 
 .standings-table tr.mine, .fixtures-table tr.mine, .dance-table tr.mine, #fixturesTable tr.mine, #todayMatches .mine{ background:rgba(249,109,4,.10); }
+
+/* Sports fixtures and results: responsive match cards shared by both dashboards */
+.sports-match-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px;margin-top:12px;}
+.sports-match-card{min-width:0;padding:16px;border:1px solid var(--border,rgba(0,0,0,.1));border-radius:16px;background:var(--surface,#fff);box-shadow:0 6px 18px rgba(0,0,0,.045);display:flex;flex-direction:column;gap:14px;}
+.sports-match-card.mine{border-color:var(--primary,#d97706);background:rgba(249,109,4,.06);}
+.sports-match-card__top,.sports-match-card__meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.82rem;color:var(--text-light,#64748b);}
+.sports-match-card__teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;text-align:center;}
+.sports-match-card__teams strong{font-size:.92rem;overflow-wrap:anywhere;color:var(--text-dark,#172033);}
+.sports-match-card__teams strong:first-child{text-align:right;}.sports-match-card__teams strong:last-child{text-align:left;}
+.sports-match-card__teams b{font-size:1.25rem;white-space:nowrap;color:var(--primary,#b45309);}
+.sports-match-card__meta{justify-content:flex-start;border-top:1px solid var(--border,rgba(0,0,0,.08));padding-top:10px;}
+.sports-match-card__meta span{display:inline-flex;align-items:center;gap:5px;}
+.sports-match-status{font-size:.7rem;font-weight:800;letter-spacing:.04em;padding:5px 9px;border-radius:999px;background:#fef3c7;color:#92400e;}
+.sports-match-status.completed{background:#dcfce7;color:#166534;}.sports-match-status.live{background:#fee2e2;color:#991b1b;}.sports-match-status.upcoming{background:#e0f2fe;color:#075985;}
+@media(max-width:480px){.sports-match-card{padding:13px;}.sports-match-card__teams{gap:6px;}.sports-match-card__teams strong{font-size:.82rem;}.sports-match-card__teams b{font-size:1.05rem;}}

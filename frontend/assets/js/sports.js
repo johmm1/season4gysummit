@@ -918,15 +918,21 @@ function renderOverviewTeams(teams) {
 }
 
 function renderOverviewFixtures(events) {
-  const tbody = $("overviewFixturesTable"); if (!tbody) return;
+  const container = $("overviewFixturesTable"); if (!container) return;
   const visible = events.filter((e) => ["Football", "Volleyball"].includes(e.category)).sort((a,b) => new Date(a.startsAt || 0) - new Date(b.startsAt || 0));
   if ($("overviewFixtureCount")) $("overviewFixtureCount").textContent = `${visible.length} fixtures`;
-  tbody.innerHTML = visible.length ? visible.map((e) => {
+  container.innerHTML = visible.length ? visible.map((e) => {
     const date = e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", weekday: "short", day: "2-digit", month: "short", year: "numeric" }) : "Date TBD";
-    const clockTime = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "—";
-    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \d+)/i) : null;
+    const clockTime = e.startsAt ? new Date(e.startsAt).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" }) : "Time TBD";
+    const sequence = e.category === "Volleyball" ? e.name?.match(/immediately after (Match \\d+)/i) : null;
     const time = sequence ? `After ${sequence[1]}` : clockTime;
-    const score = e.scoreHome == null || e.scoreAway == null ? "—" : `${e.scoreHome} – ${e.scoreAway}`;
-    return `<tr><td>${date}</td><td>${time}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.name || "Fixture")}</td><td>${escapeHtml(e.teamHome || "TBD")}</td><td>${score}</td><td>${escapeHtml(e.teamAway || "TBD")}</td><td>${escapeHtml(e.venue || "—")}</td><td>${escapeHtml(e.status || "SCHEDULED")}</td></tr>`;
-  }).join("") : '<tr><td colspan="9">No football or volleyball fixtures found in the database.</td></tr>';
+    const score = e.scoreHome == null || e.scoreAway == null ? "VS" : `${e.scoreHome} – ${e.scoreAway}`;
+    const status = e.status || "SCHEDULED";
+    const statusClass = status === "COMPLETED" ? "completed" : status === "ONGOING" ? "live" : "upcoming";
+    return `<article class="sports-match-card">
+      <div class="sports-match-card__top"><span>${escapeHtml(e.category)}</span><span class="sports-match-status ${statusClass}">${escapeHtml(status)}</span></div>
+      <div class="sports-match-card__teams"><strong>${escapeHtml((e.teamHome || "TBD").replace(/ (Football|Volleyball)$/i,""))}</strong><b>${score}</b><strong>${escapeHtml((e.teamAway || "TBD").replace(/ (Football|Volleyball)$/i,""))}</strong></div>
+      <div class="sports-match-card__meta"><span><i class="fa-regular fa-calendar"></i> ${date}</span><span><i class="fa-regular fa-clock"></i> ${time}</span><span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(e.venue || "Venue TBC")}</span></div>
+    </article>`;
+  }).join("") : '<p class="empty-state">No football or volleyball fixtures found.</p>';
 }

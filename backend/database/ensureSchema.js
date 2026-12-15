@@ -120,7 +120,15 @@ async function ensureSchema() {
     await sequelize.query('CREATE INDEX IF NOT EXISTS "attendance_type_user_lookup" ON "' + attendanceTableName + '" ("type", "userId")');
     await sequelize.query('CREATE INDEX IF NOT EXISTS "parishes_presbytery_name_lookup" ON "' + parishTableName + '" ("presbyteryId", "name")');
     await sequelize.query('CREATE UNIQUE INDEX IF NOT EXISTS "users_username_unique" ON "' + userTableName + '" ("username") WHERE "username" IS NOT NULL');
-    // Participants may register without an email; phone remains their unique contact/login identity.\n    if (sequelize.getDialect() === "postgres") {\n      const userTable = User.getTableName();\n      const userTableName = typeof userTable === "string" ? userTable : userTable.tableName;\n      await sequelize.query(`ALTER TABLE "${userTableName}" ALTER COLUMN "email" DROP NOT NULL`);\n    }\n    await dropEmailUniqueness();
+    // Participants may register without an email; phone remains their unique contact/login identity.
+    // Older production databases may still have email marked NOT NULL. Relax that
+    // column explicitly because sequelize.sync() does not alter existing tables.
+    if (sequelize.getDialect() === "postgres") {
+      const userTable = User.getTableName();
+      const userTableName = typeof userTable === "string" ? userTable : userTable.tableName;
+      await sequelize.query(`ALTER TABLE "${userTableName}" ALTER COLUMN "email" DROP NOT NULL`);
+    }
+    await dropEmailUniqueness();
     console.log("✅ Schema is up to date.");
   } catch (err) {
     // Never stop the API from booting over a migration problem — log it

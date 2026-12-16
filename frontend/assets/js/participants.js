@@ -554,22 +554,25 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("Participants by parish — highest to lowest", 14, 51);
-    const visibleParishes = sortedParishes.slice(0, 18);
+    // Keep the complete parish analysis on page 2. The ranked chart is a
+    // compact visual of the leading parishes; the table below retains every parish.
+    const visibleParishes = sortedParishes.slice(0, 11);
+    const parishChartRowHeight = 5.4;
     drawHorizontalBars(
       visibleParishes.map(([label, value]) => ({ label: label.length > 22 ? `${label.slice(0, 19)}...` : label, value })),
-      14, 57, pageWidth - 28, 7.2, Math.max(1, ...sortedParishes.map(([, value]) => value)), [chartOrange, chartBrown]
+      14, 56, pageWidth - 28, parishChartRowHeight, Math.max(1, ...sortedParishes.map(([, value]) => value)), [chartOrange, chartBrown]
     );
-    const parishTableY = 57 + visibleParishes.length * 7.2 + 8;
+    const parishTableY = 56 + visibleParishes.length * parishChartRowHeight + 7;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.text("Detailed parish statistics", 14, parishTableY);
     doc.autoTable({
-      startY: parishTableY + 5,
+      startY: parishTableY + 4,
       head: [["Rank", "Parish", "Participants", "% of total"]],
       body: sortedParishes.map(([name, count], index) => [index + 1, name, count, percentage(count, participants.length)]),
       foot: [["", "TOTAL", participants.length, "100%"]],
       theme: "grid",
-      styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.8, textColor: [45, 38, 32] },
+      styles: { font: "helvetica", fontSize: 6.5, cellPadding: 1.1, minCellHeight: 4, textColor: [45, 38, 32] },
       headStyles: { fillColor: chartBrown, textColor: 255, fontStyle: "bold" },
       footStyles: { fillColor: chartCream, textColor: [45, 38, 32], fontStyle: "bold" },
       alternateRowStyles: { fillColor: chartCream },

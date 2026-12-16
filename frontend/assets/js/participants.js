@@ -14,7 +14,7 @@ if (admin) {
   if (deleteButton && !["SUPER_ADMIN", "ADMIN"].includes(admin.role)) deleteButton.hidden = true;
   wireLogoutButton();
   await loadParishOptions();
-  await Promise.all([loadParticipants(), loadParticipantSummary()]);
+  await Promise.all([loadParticipants(), loadParticipantSummary(), loadParticipantAnalysis()]);
   wireFilters();
   await loadPageSettings(ACCOUNT_FORMS);
   wireSettingsFileUploads();
@@ -244,12 +244,125 @@ function wireFilters() {
   $("filterAttendance")?.addEventListener("change", () => loadParticipants(1));
   $("filterParish")?.addEventListener("change", () => loadParticipants(1));
   $("filterAdmission")?.addEventListener("change", () => loadParticipants(1));
+  ["filterRegistration", "filterMedical", "filterCreatedFrom", "filterCreatedTo", "filterGender", "filterAge", "filterAttendance", "filterParish", "filterAdmission"].forEach((id) => {
+    $(id)?.addEventListener("change", debounce(() => loadParticipantAnalysis(), 250));
+  });
+  $("participantSearch")?.addEventListener("input", debounce(() => loadParticipantAnalysis(), 500));
   $("clearParticipantFilters")?.addEventListener("click", () => {
     ["participantSearch", "filterParish", "filterGender", "filterAge", "filterAdmission", "filterRegistration", "filterAttendance", "filterMedical", "filterCreatedFrom", "filterCreatedTo"].forEach((id) => { const el = $(id); if (el) el.value = ""; });
     loadParticipants(1);
   });
 }
 
+
+
+function currentParticipantFilterParams() {
+  const params = new URLSearchParams({ page: "1", pageSize: "100" });
+  const search = $("participantSearch")?.value.trim();
+  const values = {
+    status: $("filterRegistration")?.value,
+    gender: $("filterGender")?.value,
+    parishId: $("filterParish")?.value,
+    admission: $("filterAdmission")?.value,
+    medical: $("filterMedical")?.value,
+    createdFrom: $("filterCreatedFrom")?.value,
+    createdTo: $("filterCreatedTo")?.value,
+    age: $("filterAge")?.value,
+    attendance: $("filterAttendance")?.value,
+  };
+  if (search) params.set("search", search);
+  Object.entries(values).forEach(([key, value]) => { if (value) params.set(key, value); });
+  return params;
+}
+
+function participantAgeGroup(dob) {
+  if (!dob) return "Unknown";
+  const today = new Date();
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return "Unknown";
+  let age = today.getFullYear() - birth.getFullYear();
+  const month = today.getMonth() - birth.getMonth();
+  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) age--;
+  if (age <= 15) return "15 and below";
+  if (age <= 18) return "16–18";
+  if (age <= 23) return "19–23";
+  return "24+";
+}
+
+function normalizedGender(value) {
+  const gender = String(value || "").trim().toUpperCase();
+  if (["FEMALE", "LADY", "LADIES"].includes(gender)) return "Ladies";
+  if (["MALE", "GENT", "GENTS"].includes(gender)) return "Gents";
+  return "Unspecified";
+}
+
+function percentage(value, total) {
+  return total ? `${((value / total) * 100).toFixed(1)}%` : "0.0%";
+}
+
+async function loadParticipantAnalysis() {
+  const summary = $("analysisSummary");
+  if (!summary) return;
+  summary.innerHTML = "<p>Updating technical analysis…</p>";
+  try {
+    const params = currentParticipantFilterParams();
+    const first = await apiFetch(`/admin/participants?${params}`);
+    const people = [...(first.items || [])];
+    for (let page = 2; page <= Number(first.totalPages || 1); page++) {
+      params.set("page", String(page));
+      const next = await apiFetch(`/admin/participants?${params}`);
+      people.push(...(next.items || []));
+    }
+
+    const total = people.length;
+    const ageLabels = ["15 and below", "16–18", "19–23", "24+"];
+    const ageCounts = Object.fromEntries(ageLabels.map((label) => [label, 0]));
+    const genderCounts = { Ladies: 0, Gents: 0, Unspecified: 0 };
+    const parishMap = new Map();
+    const cross = Object.fromEntries(ageLabels.map((label) => [label, { Ladies: 0, Gents: 0, Total: 0 }]));
+
+    people.forEach((person) => {
+      const age = participantAgeGroup(person.dateOfBirth);
+      const gender = normalizedGender(person.gender);
+      const parish = person.Parish?.name || person.Church?.name || "Unassigned";
+      if (ageCounts[age] !== undefined) ageCounts[age]++;
+      genderCounts[gender] = (genderCounts[gender] || 0) + 1;
+      if (!parishMap.has(parish)) parishMap.set(parish, { total: 0, Ladies: 0, Gents: 0 });
+      const row = parishMap.get(parish);
+      row.total++;
+      if (gender === "Ladies" || gender === "Gents") row[gender]++;
+      if (cross[age]) {
+        cross[age].Total++;
+        if (gender === "Ladies" || gender === "Gents") cross[age][gender]++;
+      }
+    });
+
+    summary.innerHTML = [
+      ["Participants in analysis", total],
+      ["Ladies", genderCounts.Ladies],
+      ["Gents", genderCounts.Gents],
+      ["Parishes represented", parishMap.size],
+    ].map(([label, value]) => `<div class="overview-card"><div><h2>${value}</h2><p>${label}</p></div></div>`).join("");
+
+    $("analysisAge").innerHTML = ageLabels.map((label) =>
+      `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-color,#ddd)"><span>${label}</span><strong>${ageCounts[label]} <small>(${percentage(ageCounts[label], total)})</small></strong></div>`
+    ).join("");
+    $("analysisGender").innerHTML = ["Ladies", "Gents", "Unspecified"].map((label) =>
+      `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-color,#ddd)"><span>${label}</span><strong>${genderCounts[label]} <small>(${percentage(genderCounts[label], total)})</small></strong></div>`
+    ).join("");
+
+    $("analysisParish").innerHTML = [...parishMap.entries()].sort((a,b)=>b[1].total-a[1].total).map(([name,row]) =>
+      `<tr><td>${escapeHtml(name)}</td><td>${row.total}</td><td>${row.Ladies}</td><td>${row.Gents}</td><td>${percentage(row.total,total)}</td></tr>`
+    ).join("") || '<tr><td colspan="5">No matching participants.</td></tr>';
+
+    $("analysisAgeGender").innerHTML = ageLabels.map((label) => {
+      const row = cross[label];
+      return `<tr><td>${label}</td><td>${row.Ladies}</td><td>${row.Gents}</td><td>${row.Total}</td></tr>`;
+    }).join("") + `<tr><th>Total</th><th>${genderCounts.Ladies}</th><th>${genderCounts.Gents}</th><th>${total}</th></tr>`;
+  } catch (err) {
+    summary.innerHTML = `<p>Analysis unavailable: ${escapeHtml(err.message || "Could not calculate statistics.")}</p>`;
+  }
+}
 
 // Export the complete latest participant result set (not just the visible 25-row page) as PDF.
 async function exportAllFilteredParticipantsPdf(printWindow = null) {

@@ -593,7 +593,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
 
     if (firstPageCapacity < 1) {
       firstStartY = 15;
-      firstPageCapacity = 45;
+      firstPageCapacity = 55;
     }
 
     const pageChunks = [];
@@ -603,8 +603,8 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       pageChunks.push({ rows: firstRows, startY: firstStartY, samePage: firstStartY > 15 });
       consumed = firstRows.length;
     }
-    for (let i = consumed; i < body.length; i += 45) {
-      pageChunks.push({ rows: body.slice(i, i + 45), startY: 34, samePage: false });
+    for (let i = consumed; i < body.length; i += 55) {
+      pageChunks.push({ rows: body.slice(i, i + 55), startY: 34, samePage: false });
     }
 
     pageChunks.forEach((chunk, pageIndex) => {

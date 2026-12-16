@@ -492,17 +492,9 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       analysisY += 4;
     });
 
-    // The participant register starts on a fresh page; each following page holds at most 50 rows.
+    // Start the participant register on a new page. The page header is
+    // rendered once inside each 50-row batch below.
     doc.addPage();
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
-    doc.setFontSize(12);
-    doc.text("Registered Participants", 14, 22);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.text(`Total participants: ${participants.length}`, 14, 29);
-    doc.text(`Generated: ${generatedAt} (EAT)`, 14, 34);
 
     if (typeof doc.autoTable !== "function") {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");

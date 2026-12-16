@@ -423,7 +423,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       u.Parish?.name || u.Church?.name || "—",
     ]);
 
-    // Add a technical-analysis cover page using the exact same filtered population.
+    // Visual technical-analysis report based on the exact same filtered population.
     const ageLabels = ["15 and below", "16–18", "19–23", "24+"];
     const ageCounts = Object.fromEntries(ageLabels.map((label) => [label, 0]));
     const genderCounts = { Ladies: 0, Gents: 0, Unspecified: 0 };
@@ -442,54 +442,99 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       }
     });
 
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
-    doc.setFontSize(13);
-    doc.text("Technical Participant Analysis", 14, 23);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.text(`Filtered participants analysed: ${participants.length}`, 14, 30);
-    doc.text(`Generated: ${generatedAt} (EAT)`, 14, 35);
-
-    let analysisY = 44;
-    doc.setFont("helvetica", "bold");
-    doc.text("Age distribution", 14, analysisY);
-    analysisY += 6;
-    doc.setFont("helvetica", "normal");
-    ageLabels.forEach((label) => {
-      doc.text(`${label}: ${ageCounts[label]} (${percentage(ageCounts[label], participants.length)})`, 16, analysisY);
-      analysisY += 5;
-    });
-    analysisY += 3;
-    doc.setFont("helvetica", "bold");
-    doc.text("Gender distribution", 14, analysisY);
-    analysisY += 6;
-    doc.setFont("helvetica", "normal");
-    ["Ladies", "Gents", "Unspecified"].forEach((label) => {
-      doc.text(`${label}: ${genderCounts[label]} (${percentage(genderCounts[label], participants.length)})`, 16, analysisY);
-      analysisY += 5;
-    });
-    analysisY += 3;
-    doc.setFont("helvetica", "bold");
-    doc.text("Age group by gender", 14, analysisY);
-    analysisY += 6;
-    doc.setFont("helvetica", "normal");
-    ageLabels.forEach((label) => {
-      const row = ageGender[label];
-      doc.text(`${label}: Ladies ${row.Ladies} | Gents ${row.Gents} | Total ${row.Total}`, 16, analysisY);
-      analysisY += 5;
-    });
-    analysisY += 3;
-    doc.setFont("helvetica", "bold");
-    doc.text("Parish distribution", 14, analysisY);
-    analysisY += 6;
-    doc.setFont("helvetica", "normal");
-    [...parishCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([name, count]) => {
-      // Keep the analysis summary on one page; use compact lines for parish totals.
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const chartBrown = [115, 63, 32];
+    const chartOrange = [220, 119, 43];
+    const chartCream = [248, 244, 238];
+    const drawReportHeader = (subtitle) => {
+      doc.setFillColor(...chartBrown);
+      doc.rect(0, 0, pageWidth, 31, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 13);
+      doc.setFontSize(11);
+      doc.text(subtitle, 14, 23);
+      doc.setTextColor(45, 38, 32);
+      doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.text(`${name}: ${count} (${percentage(count, participants.length)})`, 16, analysisY);
-      analysisY += 4;
+      doc.text(`Filtered population: ${participants.length} participants`, 14, 38);
+      doc.text(`Generated: ${generatedAt} EAT`, pageWidth - 14, 38, { align: "right" });
+    };
+    const drawHorizontalBars = (items, x, y, width, rowHeight, maxValue, colors = [chartOrange]) => {
+      items.forEach((item, index) => {
+        const yy = y + index * rowHeight;
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.text(String(item.label), x, yy + 3.5);
+        const barX = x + 43;
+        const barWidth = Math.max(0, (width - 65) * (maxValue ? item.value / maxValue : 0));
+        doc.setFillColor(235, 229, 221);
+        doc.roundedRect(barX, yy, width - 65, 5, 1, 1, "F");
+        doc.setFillColor(...colors[index % colors.length]);
+        if (barWidth > 0) doc.roundedRect(barX, yy, barWidth, 5, 1, 1, "F");
+        doc.setFont("helvetica", "bold");
+        doc.text(`${item.value} (${percentage(item.value, participants.length)})`, x + width, yy + 3.5, { align: "right" });
+      });
+    };
+
+    // Page 1: age and gender charts plus age-by-gender table.
+    drawReportHeader("TECHNICAL PARTICIPANT ANALYSIS");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Age distribution", 14, 51);
+    drawHorizontalBars(ageLabels.map((label) => ({ label, value: ageCounts[label] })), 14, 57, pageWidth - 28, 10, Math.max(1, ...Object.values(ageCounts)), [chartOrange, chartBrown]);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Gender distribution", 14, 108);
+    drawHorizontalBars(["Ladies", "Gents", "Unspecified"].map((label) => ({ label, value: genderCounts[label] || 0 })), 14, 114, pageWidth - 28, 10, Math.max(1, ...Object.values(genderCounts)), [chartBrown, chartOrange]);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Age group by gender", 14, 157);
+    doc.autoTable({
+      startY: 162,
+      head: [["Age group", "Ladies", "Gents", "Total", "% of participants"]],
+      body: ageLabels.map((label) => {
+        const row = ageGender[label];
+        return [label, row.Ladies, row.Gents, row.Total, percentage(row.Total, participants.length)];
+      }),
+      foot: [["TOTAL", genderCounts.Ladies, genderCounts.Gents, participants.length, "100%"]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 8, cellPadding: 2.2, textColor: [45, 38, 32] },
+      headStyles: { fillColor: chartBrown, textColor: 255, fontStyle: "bold" },
+      footStyles: { fillColor: chartCream, textColor: [45, 38, 32], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: chartCream },
+      margin: { left: 14, right: 14, bottom: 15 },
+    });
+
+    // Page 2: ranked parish chart and a detailed, sortable-style summary table.
+    doc.addPage();
+    drawReportHeader("PARISH PARTICIPATION BREAKDOWN");
+    const sortedParishes = [...parishCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Participants by parish — highest to lowest", 14, 51);
+    const visibleParishes = sortedParishes.slice(0, 18);
+    drawHorizontalBars(
+      visibleParishes.map(([label, value]) => ({ label: label.length > 22 ? `${label.slice(0, 19)}...` : label, value })),
+      14, 57, pageWidth - 28, 7.2, Math.max(1, ...sortedParishes.map(([, value]) => value)), [chartOrange, chartBrown]
+    );
+    const parishTableY = 57 + visibleParishes.length * 7.2 + 8;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text("Detailed parish statistics", 14, parishTableY);
+    doc.autoTable({
+      startY: parishTableY + 5,
+      head: [["Rank", "Parish", "Participants", "% of total"]],
+      body: sortedParishes.map(([name, count], index) => [index + 1, name, count, percentage(count, participants.length)]),
+      foot: [["", "TOTAL", participants.length, "100%"]],
+      theme: "grid",
+      styles: { font: "helvetica", fontSize: 7.5, cellPadding: 1.8, textColor: [45, 38, 32] },
+      headStyles: { fillColor: chartBrown, textColor: 255, fontStyle: "bold" },
+      footStyles: { fillColor: chartCream, textColor: [45, 38, 32], fontStyle: "bold" },
+      alternateRowStyles: { fillColor: chartCream },
+      columnStyles: { 0: { cellWidth: 15 }, 1: { cellWidth: 88 }, 2: { cellWidth: 35 }, 3: { cellWidth: 40 } },
+      margin: { left: 14, right: 14, bottom: 15 },
     });
 
     // Start the participant register on a new page. The page header is

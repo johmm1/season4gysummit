@@ -133,10 +133,10 @@ router.get(
     if (req.query.gender) where.gender = req.query.gender;
     if (req.query.age) {
       const ageRanges = {
-        under18: [0, 17],
-        "18-24": [18, 24],
-        "25-30": [25, 30],
-        "31plus": [31, null],
+        age15: [0, 15],
+        "age16-18": [16, 18],
+        "age19-23": [19, 23],
+        age24plus: [24, null],
       };
       const range = ageRanges[String(req.query.age)];
       if (range) {

@@ -589,7 +589,6 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
     let firstPageCapacity = Math.floor((pageHeight - 20 - (firstStartY + 17)) / 5.2);
 
     if (firstPageCapacity < 1) {
-      doc.addPage();
       firstStartY = 15;
       firstPageCapacity = 45;
     }
@@ -606,7 +605,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
     }
 
     pageChunks.forEach((chunk, pageIndex) => {
-      if (pageIndex > 0 || !chunk.samePage && firstStartY === 15 && pageIndex === 0) doc.addPage();
+      if (pageIndex > 0 || !chunk.samePage) doc.addPage();
       const pageRows = chunk.rows;
       const headerY = chunk.startY;
       doc.setFont("helvetica", "bold");

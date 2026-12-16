@@ -486,12 +486,10 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
     analysisY += 6;
     doc.setFont("helvetica", "normal");
     [...parishCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([name, count]) => {
-      if (analysisY > 275) {
-        doc.addPage();
-        analysisY = 18;
-      }
+      // Keep the analysis summary on one page; use compact lines for parish totals.
+      doc.setFontSize(8);
       doc.text(`${name}: ${count} (${percentage(count, participants.length)})`, 16, analysisY);
-      analysisY += 5;
+      analysisY += 4;
     });
 
     // The participant register starts on a fresh page; each following page holds at most 50 rows.
@@ -510,27 +508,36 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");
     }
 
-    // Deliberately place no more than 50 privacy-safe participant rows on each A4 page.
+    // Draw each 50-row batch directly onto its own page. Fixed, compact row
+    // sizing prevents AutoTable from silently creating overflow pages.
     const pageSize = 50;
-    const chunks = [];
-    for (let i = 0; i < body.length; i += pageSize) {
-      chunks.push(body.slice(i, i + pageSize));
-    }
+    const pageChunks = [];
+    for (let i = 0; i < body.length; i += pageSize) pageChunks.push(body.slice(i, i + pageSize));
 
-    chunks.forEach((pageRows, pageIndex) => {
+    pageChunks.forEach((pageRows, pageIndex) => {
       if (pageIndex > 0) doc.addPage();
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
+      doc.setFontSize(12);
+      doc.text("Registered Participants", 14, 22);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text(`Participants ${pageIndex * pageSize + 1}–${pageIndex * pageSize + pageRows.length} of ${participants.length}`, 14, 29);
       doc.autoTable({
-        startY: 39,
+        startY: 34,
         head: [["Participant Name", "Parish"]],
         body: pageRows,
         theme: "grid",
         showHead: "everyPage",
         pageBreak: "avoid",
         rowPageBreak: "avoid",
-        styles: { font: "helvetica", fontSize: 7, cellPadding: 1.4, overflow: "linebreak", minCellHeight: 4 },
-        headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold", cellPadding: 1.6 },
+        styles: { font: "helvetica", fontSize: 6, cellPadding: 0.7, overflow: "ellipsize", minCellHeight: 3.6 },
+        headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold", cellPadding: 1 },
         alternateRowStyles: { fillColor: [248, 244, 238] },
-        margin: { top: 39, right: 12, bottom: 15, left: 12 },
+        columnStyles: { 0: { cellWidth: 112 }, 1: { cellWidth: 72 } },
+        margin: { top: 34, right: 12, bottom: 15, left: 12 },
+        tableWidth: 184,
       });
     });
 

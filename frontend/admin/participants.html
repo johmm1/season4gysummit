@@ -406,10 +406,10 @@ Female
 
 <select id="filterAge" aria-label="Filter by age">
 <option value="">All Ages</option>
-<option value="under18">Under 18</option>
-<option value="18-24">18–24 years</option>
-<option value="25-30">25–30 years</option>
-<option value="31plus">Above 30</option>
+<option value="age15">15 and below</option>
+<option value="age16-18">16–18 years</option>
+<option value="age19-23">19–23 years</option>
+<option value="age24plus">24+ years</option>
 </select>
 
 <select id="filterAdmission">
@@ -492,6 +492,37 @@ Print List
 
 </div>
 
+</section>
+
+<!-- ======================================================
+TECHNICAL PARTICIPANT ANALYSIS
+====================================================== -->
+<section class="dashboard-panel" id="participantAnalytics" style="margin-top:18px;">
+  <div class="section-title">
+    <h2>Technical Participant Analysis</h2>
+    <p>Live counts and percentages based on the current participant filters. Clear filters to view the full summit population.</p>
+  </div>
+  <div id="analysisSummary" class="overview-grid" aria-live="polite">
+    <div class="overview-card"><div><h2>—</h2><p>Loading analysis…</p></div></div>
+  </div>
+  <div class="drawer-grid" style="margin-top:18px;gap:18px;">
+    <div class="dashboard-panel">
+      <h3>Age distribution</h3>
+      <div id="analysisAge"></div>
+    </div>
+    <div class="dashboard-panel">
+      <h3>Gender distribution</h3>
+      <div id="analysisGender"></div>
+    </div>
+  </div>
+  <div class="dashboard-panel" style="margin-top:18px;">
+    <h3>Parish distribution</h3>
+    <div class="table-responsive"><table class="participants-table"><thead><tr><th>Parish</th><th>Total</th><th>Ladies</th><th>Gents</th><th>Share</th></tr></thead><tbody id="analysisParish"></tbody></table></div>
+  </div>
+  <div class="dashboard-panel" style="margin-top:18px;">
+    <h3>Age group × gender</h3>
+    <div class="table-responsive"><table class="participants-table"><thead><tr><th>Age group</th><th>Ladies</th><th>Gents</th><th>Total</th></tr></thead><tbody id="analysisAgeGender"></tbody></table></div>
+  </div>
 </section>
 
 <!-- ======================================================

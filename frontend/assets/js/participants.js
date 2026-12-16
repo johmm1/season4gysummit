@@ -577,32 +577,49 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       margin: { left: 14, right: 14, bottom: 15 },
     });
 
-    // Start the participant register on a new page. The page header is
-    // rendered once inside each 50-row batch below.
-    doc.addPage();
-
+    // Continue the participant register directly beneath the analysis when
+    // the current page has room; otherwise begin on the very next page.
     if (typeof doc.autoTable !== "function") {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");
     }
 
-    // Use the available lower-page space without risking table overflow.
-    // 45 rows is a conservative fit for the current A4 margins and typography.
-    const pageSize = 45;
-    const pageChunks = [];
-    for (let i = 0; i < body.length; i += pageSize) pageChunks.push(body.slice(i, i + pageSize));
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const analysisEndY = doc.lastAutoTable?.finalY || 45;
+    let firstStartY = analysisEndY + 9;
+    let firstPageCapacity = Math.floor((pageHeight - 20 - (firstStartY + 17)) / 5.2);
 
-    pageChunks.forEach((pageRows, pageIndex) => {
-      if (pageIndex > 0) doc.addPage();
+    if (firstPageCapacity < 1) {
+      doc.addPage();
+      firstStartY = 15;
+      firstPageCapacity = 45;
+    }
+
+    const pageChunks = [];
+    let consumed = 0;
+    const firstRows = body.slice(0, Math.min(firstPageCapacity, body.length));
+    if (firstRows.length) {
+      pageChunks.push({ rows: firstRows, startY: firstStartY, samePage: firstStartY > 15 });
+      consumed = firstRows.length;
+    }
+    for (let i = consumed; i < body.length; i += 45) {
+      pageChunks.push({ rows: body.slice(i, i + 45), startY: 34, samePage: false });
+    }
+
+    pageChunks.forEach((chunk, pageIndex) => {
+      if (pageIndex > 0 || !chunk.samePage && firstStartY === 15 && pageIndex === 0) doc.addPage();
+      const pageRows = chunk.rows;
+      const headerY = chunk.startY;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(16);
-      doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
+      doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, headerY + 5);
       doc.setFontSize(12);
-      doc.text("Registered Participants", 14, 22);
+      doc.text("Registered Participants", 14, headerY + 12);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
-      doc.text(`Participants ${pageIndex * pageSize + 1}–${pageIndex * pageSize + pageRows.length} of ${participants.length}`, 14, 29);
+      const firstRowNumber = pageChunks.slice(0, pageIndex).reduce((sum, item) => sum + item.rows.length, 0) + 1;
+      doc.text(`Participants ${firstRowNumber}–${firstRowNumber + pageRows.length - 1} of ${participants.length}`, 14, headerY + 19);
       doc.autoTable({
-        startY: 34,
+        startY: headerY + 24,
         head: [["Participant Name", "Parish"]],
         body: pageRows,
         theme: "grid",
@@ -612,7 +629,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
         headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold", cellPadding: 1 },
         alternateRowStyles: { fillColor: [248, 244, 238] },
         columnStyles: { 0: { cellWidth: 112 }, 1: { cellWidth: 72 } },
-        margin: { top: 34, right: 12, bottom: 15, left: 12 },
+        margin: { top: headerY + 24, right: 12, bottom: 15, left: 12 },
         tableWidth: 184,
       });
     });

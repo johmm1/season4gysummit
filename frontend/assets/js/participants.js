@@ -500,10 +500,9 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");
     }
 
-    // Draw 40-row batches: the current A4 layout fits 40 compact rows
-    // reliably. A 50-row batch overflowed onto another page, leaving
-    // nearly-empty spill pages and blank pages between batches.
-    const pageSize = 40;
+    // Use the available lower-page space without risking table overflow.
+    // 45 rows is a conservative fit for the current A4 margins and typography.
+    const pageSize = 45;
     const pageChunks = [];
     for (let i = 0; i < body.length; i += pageSize) pageChunks.push(body.slice(i, i + pageSize));
 

@@ -500,9 +500,10 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");
     }
 
-    // Draw each 50-row batch directly onto its own page. Fixed, compact row
-    // sizing prevents AutoTable from silently creating overflow pages.
-    const pageSize = 50;
+    // Draw 40-row batches: the current A4 layout fits 40 compact rows
+    // reliably. A 50-row batch overflowed onto another page, leaving
+    // nearly-empty spill pages and blank pages between batches.
+    const pageSize = 40;
     const pageChunks = [];
     for (let i = 0; i < body.length; i += pageSize) pageChunks.push(body.slice(i, i + pageSize));
 
@@ -522,7 +523,6 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
         body: pageRows,
         theme: "grid",
         showHead: "everyPage",
-        pageBreak: "avoid",
         rowPageBreak: "avoid",
         styles: { font: "helvetica", fontSize: 6, cellPadding: 0.7, overflow: "ellipsize", minCellHeight: 3.6 },
         headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold", cellPadding: 1 },

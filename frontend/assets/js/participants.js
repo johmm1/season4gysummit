@@ -423,6 +423,79 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       u.Parish?.name || u.Church?.name || "—",
     ]);
 
+    // Add a technical-analysis cover page using the exact same filtered population.
+    const ageLabels = ["15 and below", "16–18", "19–23", "24+"];
+    const ageCounts = Object.fromEntries(ageLabels.map((label) => [label, 0]));
+    const genderCounts = { Ladies: 0, Gents: 0, Unspecified: 0 };
+    const parishCounts = new Map();
+    const ageGender = Object.fromEntries(ageLabels.map((label) => [label, { Ladies: 0, Gents: 0, Total: 0 }]));
+    participants.forEach((person) => {
+      const ageGroup = participantAgeGroup(person.dateOfBirth);
+      const genderGroup = normalizedGender(person.gender);
+      const parishName = person.Parish?.name || person.Church?.name || "Unassigned";
+      if (ageCounts[ageGroup] !== undefined) ageCounts[ageGroup]++;
+      genderCounts[genderGroup] = (genderCounts[genderGroup] || 0) + 1;
+      parishCounts.set(parishName, (parishCounts.get(parishName) || 0) + 1);
+      if (ageGender[ageGroup]) {
+        ageGender[ageGroup].Total++;
+        if (genderGroup === "Ladies" || genderGroup === "Gents") ageGender[ageGroup][genderGroup]++;
+      }
+    });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);
+    doc.setFontSize(13);
+    doc.text("Technical Participant Analysis", 14, 23);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Filtered participants analysed: ${participants.length}`, 14, 30);
+    doc.text(`Generated: ${generatedAt} (EAT)`, 14, 35);
+
+    let analysisY = 44;
+    doc.setFont("helvetica", "bold");
+    doc.text("Age distribution", 14, analysisY);
+    analysisY += 6;
+    doc.setFont("helvetica", "normal");
+    ageLabels.forEach((label) => {
+      doc.text(`${label}: ${ageCounts[label]} (${percentage(ageCounts[label], participants.length)})`, 16, analysisY);
+      analysisY += 5;
+    });
+    analysisY += 3;
+    doc.setFont("helvetica", "bold");
+    doc.text("Gender distribution", 14, analysisY);
+    analysisY += 6;
+    doc.setFont("helvetica", "normal");
+    ["Ladies", "Gents", "Unspecified"].forEach((label) => {
+      doc.text(`${label}: ${genderCounts[label]} (${percentage(genderCounts[label], participants.length)})`, 16, analysisY);
+      analysisY += 5;
+    });
+    analysisY += 3;
+    doc.setFont("helvetica", "bold");
+    doc.text("Age group by gender", 14, analysisY);
+    analysisY += 6;
+    doc.setFont("helvetica", "normal");
+    ageLabels.forEach((label) => {
+      const row = ageGender[label];
+      doc.text(`${label}: Ladies ${row.Ladies} | Gents ${row.Gents} | Total ${row.Total}`, 16, analysisY);
+      analysisY += 5;
+    });
+    analysisY += 3;
+    doc.setFont("helvetica", "bold");
+    doc.text("Parish distribution", 14, analysisY);
+    analysisY += 6;
+    doc.setFont("helvetica", "normal");
+    [...parishCounts.entries()].sort((a, b) => b[1] - a[1]).forEach(([name, count]) => {
+      if (analysisY > 275) {
+        doc.addPage();
+        analysisY = 18;
+      }
+      doc.text(`${name}: ${count} (${percentage(count, participants.length)})`, 16, analysisY);
+      analysisY += 5;
+    });
+
+    // The participant register starts on a fresh page; each following page holds at most 50 rows.
+    doc.addPage();
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
     doc.text("GITHUNGURI PRESBYTERY Y-SUMMIT 2026", 14, 15);

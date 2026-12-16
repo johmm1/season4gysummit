@@ -298,7 +298,7 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       return;
     }
 
-    const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const generatedAt = new Date().toLocaleString("en-KE", {
       dateStyle: "medium",
       timeStyle: "short",
@@ -324,23 +324,39 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       throw new Error("The PDF table component could not load. Refresh the page and try again.");
     }
 
-    doc.autoTable({
-      startY: 39,
-      head: [["Participant Name", "Parish"]],
-      body,
-      theme: "grid",
-      styles: { font: "helvetica", fontSize: 7, cellPadding: 2, overflow: "linebreak" },
-      headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold" },
-      alternateRowStyles: { fillColor: [248, 244, 238] },
-      margin: { top: 39, right: 10, bottom: 15, left: 10 },
-      didDrawPage: () => {
-        const pageNumber = doc.internal.getNumberOfPages();
-        const pageHeight = doc.internal.pageSize.getHeight();
-        doc.setFontSize(8);
-        doc.text("Y-Summit 2026 • Participants Registry", 10, pageHeight - 7);
-        doc.text(`Page ${pageNumber}`, doc.internal.pageSize.getWidth() - 10, pageHeight - 7, { align: "right" });
-      },
+    // Deliberately place no more than 50 privacy-safe participant rows on each A4 page.
+    const pageSize = 50;
+    const chunks = [];
+    for (let i = 0; i < body.length; i += pageSize) {
+      chunks.push(body.slice(i, i + pageSize));
+    }
+
+    chunks.forEach((pageRows, pageIndex) => {
+      if (pageIndex > 0) doc.addPage();
+      doc.autoTable({
+        startY: 39,
+        head: [["Participant Name", "Parish"]],
+        body: pageRows,
+        theme: "grid",
+        showHead: "everyPage",
+        pageBreak: "avoid",
+        rowPageBreak: "avoid",
+        styles: { font: "helvetica", fontSize: 7, cellPadding: 1.4, overflow: "linebreak", minCellHeight: 4 },
+        headStyles: { fillColor: [115, 63, 32], textColor: 255, fontStyle: "bold", cellPadding: 1.6 },
+        alternateRowStyles: { fillColor: [248, 244, 238] },
+        margin: { top: 39, right: 12, bottom: 15, left: 12 },
+      });
     });
+
+    // Add consistent page footers after all pages have been created.
+    for (let page = 1; page <= doc.internal.getNumberOfPages(); page += 1) {
+      doc.setPage(page);
+      const pageHeight = doc.internal.pageSize.getHeight();
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text("Y-Summit 2026 • Participants Registry", 12, pageHeight - 7);
+      doc.text(`Page ${page} of ${doc.internal.getNumberOfPages()}`, doc.internal.pageSize.getWidth() - 12, pageHeight - 7, { align: "right" });
+    }
 
     if (printWindow) {
       doc.autoPrint();

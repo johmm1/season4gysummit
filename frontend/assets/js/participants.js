@@ -478,16 +478,56 @@ async function exportAllFilteredParticipantsPdf(printWindow = null) {
       });
     };
 
-    // Page 1: age and gender charts plus age-by-gender table.
+    const drawPieChart = (items, cx, cy, radius, legendX, legendY, colors) => {
+      const total = items.reduce((sum, item) => sum + item.value, 0);
+      if (!total) {
+        doc.setFont("helvetica", "italic");
+        doc.setFontSize(7);
+        doc.text("No data", legendX, legendY + 3);
+        return;
+      }
+      let angle = -Math.PI / 2;
+      items.forEach((item, index) => {
+        if (!item.value) return;
+        const nextAngle = angle + (item.value / total) * Math.PI * 2;
+        const color = colors[index % colors.length];
+        doc.setFillColor(...color);
+        const steps = Math.max(2, Math.ceil((nextAngle - angle) / (Math.PI / 24)));
+        for (let step = 0; step < steps; step += 1) {
+          const a1 = angle + (nextAngle - angle) * step / steps;
+          const a2 = angle + (nextAngle - angle) * (step + 1) / steps;
+          doc.triangle(
+            cx, cy,
+            cx + Math.cos(a1) * radius, cy + Math.sin(a1) * radius,
+            cx + Math.cos(a2) * radius, cy + Math.sin(a2) * radius,
+            "F"
+          );
+        }
+        angle = nextAngle;
+      });
+      items.forEach((item, index) => {
+        const yy = legendY + index * 7;
+        doc.setFillColor(...colors[index % colors.length]);
+        doc.rect(legendX, yy, 3.5, 3.5, "F");
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.setTextColor(45, 38, 32);
+        doc.text(`${item.label}: ${item.value} (${percentage(item.value, total)})`, legendX + 5, yy + 3);
+      });
+    };
+
+    // Page 1: age and gender bar + pie charts, with an age-by-gender table.
     drawReportHeader("TECHNICAL PARTICIPANT ANALYSIS");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("Age distribution", 14, 51);
-    drawHorizontalBars(ageLabels.map((label) => ({ label, value: ageCounts[label] })), 14, 57, pageWidth - 28, 10, Math.max(1, ...Object.values(ageCounts)), [chartOrange, chartBrown]);
+    drawHorizontalBars(ageLabels.map((label) => ({ label, value: ageCounts[label] })), 14, 57, 105, 10, Math.max(1, ...Object.values(ageCounts)), [chartOrange, chartBrown]);
+    drawPieChart(ageLabels.map((label) => ({ label, value: ageCounts[label] })), 143, 77, 16, 163, 62, [chartBrown, chartOrange, [190, 145, 105], [215, 198, 178]]);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("Gender distribution", 14, 108);
-    drawHorizontalBars(["Ladies", "Gents", "Unspecified"].map((label) => ({ label, value: genderCounts[label] || 0 })), 14, 114, pageWidth - 28, 10, Math.max(1, ...Object.values(genderCounts)), [chartBrown, chartOrange]);
+    drawHorizontalBars(["Ladies", "Gents", "Unspecified"].map((label) => ({ label, value: genderCounts[label] || 0 })), 14, 114, 105, 10, Math.max(1, ...Object.values(genderCounts)), [chartBrown, chartOrange]);
+    drawPieChart(["Ladies", "Gents", "Unspecified"].map((label) => ({ label, value: genderCounts[label] || 0 })), 143, 130, 16, 163, 116, [chartBrown, chartOrange, [190, 145, 105]]);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
     doc.text("Age group by gender", 14, 157);

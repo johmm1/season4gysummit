@@ -129,6 +129,7 @@ const registerSchema = z.object({
   bytes: z.number().int().nonnegative().optional(),
   publicId: z.string().max(255).optional(),
   resourceType: z.enum(["image", "video", "raw"]).optional(),
+  contentHash: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 
 router.post(
@@ -161,8 +162,13 @@ router.post(
     const visibility = await getForm("galleryVisibilityForm");
     const autoApprove = isAdmin || visibility.autoPublishGallery === true || visibility.galleryApproval === false;
 
+    // Final guard for simultaneous uploads from separate tabs or devices.
+    if (body.contentHash) {
+      const existing = await GalleryItem.findOne({ where: { contentHash: body.contentHash } });
+      if (existing) return res.status(200).json({ item: existing, duplicate: true });
+    }
     const item = await GalleryItem.create({ ...body, uploadedById: req.auth.userId, isApproved: autoApprove });
-    res.status(201).json({ item });
+    res.status(201).json({ item, duplicate: false });
   })
 );
 

@@ -6,11 +6,11 @@ wireLogoutButton();
 const $ = id => document.getElementById(id);
 const kes = n => "KSh " + Number(n || 0).toLocaleString("en-KE");
 const toDisplayDate = value => {
-  const match = String(value || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[3]}/${match[2]}/${match[1].slice(-2)}` : String(value || "");
 };
 const toApiDate = value => {
-  const match = String(value || "").trim().match(/^(\\d{2})\\/(\\d{2})\\/(\\d{2})$/);
+  const match = String(value || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
   if (!match) throw new Error("Enter the date as DD/MM/YY.");
   const day = Number(match[1]), month = Number(match[2]), year = 2000 + Number(match[3]);
   const date = new Date(Date.UTC(year, month - 1, day));

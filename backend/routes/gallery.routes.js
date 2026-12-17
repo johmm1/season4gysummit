@@ -213,6 +213,46 @@ router.patch(
   })
 );
 
+// Delete every registered media item in one album, including its Cloudinary
+// image/video/raw assets. Failed Cloudinary deletions stay in the database so
+// the admin can retry; no other album or profile/settings asset is touched.
+router.delete(
+  "/albums/:albumName",
+  requireAuth,
+  requireRole("SUPER_ADMIN", "ADMIN", "GALLERY_ADMIN"),
+  asyncHandler(async (req, res) => {
+    const albumName = z.string().trim().min(1).max(80).parse(decodeURIComponent(req.params.albumName));
+    const albumItems = await GalleryItem.findAll({ where: { albumName } });
+    if (!albumItems.length) throw new ApiError(404, "This album is empty or no longer exists.");
+
+    const deletedIds = [];
+    const failedIds = [];
+    for (const item of albumItems) {
+      // Do not remove the database record if Cloudinary confirms a failure.
+      const cloudinaryDeleted = !item.publicId || await destroyAsset(item.publicId, item.resourceType || (item.mediaType === "video" ? "video" : item.mediaType === "document" ? "raw" : "image"));
+      if (!cloudinaryDeleted) {
+        failedIds.push(item.id);
+        continue;
+      }
+      await GalleryItem.destroy({ where: { id: item.id } });
+      deletedIds.push(item.id);
+    }
+
+    await logAction(req.auth.userId, "GALLERY_ALBUM_DELETED", "gallery", albumName, {
+      deletedCount: deletedIds.length, failedCount: failedIds.length,
+    });
+    res.status(failedIds.length ? 207 : 200).json({
+      ok: failedIds.length === 0,
+      albumName,
+      deletedCount: deletedIds.length,
+      failedCount: failedIds.length,
+      message: failedIds.length
+        ? `${deletedIds.length} item(s) deleted; ${failedIds.length} item(s) could not be removed from Cloudinary and remain available for retry.`
+        : `Album "${albumName}" and all ${deletedIds.length} registered media item(s) were deleted.`,
+    });
+  })
+);
+
 router.delete(
   "/:id",
   requireAuth,

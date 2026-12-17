@@ -405,6 +405,8 @@ function wireUploadForm() {
     showSuccess("Draft saved on this device.");
   });
 
+  if (form) form.dataset.uploadHandlerReady = "true";
+
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!uploadFormReady) {

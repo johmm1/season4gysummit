@@ -176,6 +176,7 @@ footer li{margin:7px 0;font-size:.9rem}
 .summit-media-card strong{display:block;color:#4c2b16;font-size:.98rem;line-height:1.4}
 .summit-media-card small{display:block;color:#806b59;margin-top:6px}
 #summitGalleryStatus{margin-top:18px;color:#806b59;text-align:center}
+.summit-download-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;min-height:46px;padding:11px 18px;border:0;border-radius:12px;background:#a85b22;color:#fff;font:700 .92rem inherit;text-decoration:none;cursor:pointer;width:100%;touch-action:manipulation}.summit-download-btn:disabled{opacity:.65;cursor:wait}.summit-media-info{padding-bottom:16px}
 @media(max-width:520px){#summitGalleryFeed{grid-template-columns:1fr}}
 </style>
 </head>
@@ -324,9 +325,31 @@ footer li{margin:7px 0;font-size:.9rem}
    const media=item.mediaType==='video'
     ? '<video controls playsinline preload="metadata" aria-label="'+caption+'"><source src="'+escapeHtml(url.href)+'"></video>'
     : '<img loading="lazy" src="'+escapeHtml(url.href)+'" alt="'+caption+'">';
-   return '<article class="summit-media-card">'+media+'<div class="summit-media-info"><strong>'+caption+'</strong><small>'+album+(date?' · '+escapeHtml(date):'')+'</small></div></article>';
+   const download=item.mediaType==='photo'&&item.downloadable!==false
+    ? '<button type="button" class="summit-download-btn" data-download-url="'+escapeHtml(url.href)+'" data-download-name="'+caption+'">⬇ Download photo</button>'
+    : '';
+   return '<article class="summit-media-card">'+media+'<div class="summit-media-info"><strong>'+caption+'</strong><small>'+album+(date?' · '+escapeHtml(date):'')+'</small>'+download+'</div></article>';
   }).join('');
   if(!feed.children.length){status.textContent='No published gallery media is available yet.';return;}
+  feed.querySelectorAll('[data-download-url]').forEach(button=>button.addEventListener('click',async()=>{
+   const original=button.textContent;
+   button.disabled=true;button.textContent='Preparing download…';
+   try{
+    const response=await fetch(button.dataset.downloadUrl,{mode:'cors',credentials:'omit'});
+    if(!response.ok)throw new Error('The photo could not be downloaded.');
+    const blob=await response.blob();
+    const objectUrl=URL.createObjectURL(blob);
+    const extension=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg').split(';')[0];
+    const safeName=(button.dataset.downloadName||'gys-summit-photo').normalize('NFKD').replace(/[^a-zA-Z0-9-_]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'gys-summit-photo';
+    const link=document.createElement('a');link.href=objectUrl;link.download=safeName+'.'+extension;link.style.display='none';
+    document.body.appendChild(link);link.click();link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    button.textContent='✓ Download started';
+   }catch(error){
+    button.textContent=original;
+    alert(error.message||'Download failed. Please try again.');
+   }finally{button.disabled=false;}
+  }));
   status.textContent='Showing the latest approved public summit memories.';
  }catch(error){
   status.textContent='The gallery is temporarily unavailable. Please check again shortly.';

@@ -522,28 +522,6 @@ function wireUploadForm() {
   });
 }
 
-function renderFilePreview(fileList) {
-  const preview = $("mediaPreview");
-  if (!preview) return;
-  const files = Array.from(fileList || []);
-  const images = files.filter((file) => file.type.startsWith("image/"));
-  const shown = images.slice(0, 24);
-  preview.innerHTML = `
-    <p style="margin:12px 0;font-weight:600;">${images.length.toLocaleString()} image(s) selected${files.length !== images.length ? ` · ${files.length - images.length} non-image file(s) will be ignored in Photo mode` : ""}</p>
-    <div class="media-preview-grid">
-      ${shown.map((file) => {
-        const src = URL.createObjectURL(file);
-        return `<div class="media-preview-card">
-          <img src="${src}" alt="${escapeHtml(file.name)}" loading="lazy" />
-          <p style="margin-top:8px;font-size:.85rem;color:#555;word-break:break-word;">${escapeHtml(file.webkitRelativePath || file.name)}</p>
-          <p style="font-size:.78rem;color:#999;">${formatBytes(file.size)}</p>
-        </div>`;
-      }).join("")}
-    </div>
-    ${images.length > shown.length ? `<p style="font-size:.85rem;color:#777;">Showing first ${shown.length} previews. All ${images.length.toLocaleString()} images will be uploaded individually.</p>` : ""}
-  `;
-}
-
 function restoreDraft() {
   const raw = localStorage.getItem(draftKey);
   if (!raw) return;
@@ -572,18 +550,27 @@ function renderFilePreview(fileList) {
       ? `${imageCount.toLocaleString()} images selected · ${videoCount.toLocaleString()} videos · ${documentCount.toLocaleString()} documents · ${files.length.toLocaleString()} files total`
       : "No files selected yet.";
   }
+
+  // Keep the preview lightweight for large folder selections.
+  // Every supported file is still included in the upload batch.
   const preview = $("mediaPreview");
   if (!preview) return;
-  preview.innerHTML = files.map((file) => {
-    const isImage = file.type.startsWith("image/");
-    const src = isImage ? URL.createObjectURL(file) : null;
-    return `
-      <div class="media-preview-card">
-        ${src ? `<img src="${src}" alt="${escapeHtml(file.name)}" />` : `<div class="doc-thumb"><i class="fa-solid fa-file"></i></div>`}
-        <p style="margin-top:8px;font-size:.85rem;color:#555;word-break:break-word;">${escapeHtml(file.name)}</p>
-        <p style="font-size:.78rem;color:#999;">${formatBytes(file.size)}</p>
-      </div>`;
-  }).join("");
+  const shown = files.slice(0, 24);
+  preview.innerHTML = `
+    <div class="media-preview-grid">
+      ${shown.map((file) => {
+        const isImage = file.type.startsWith("image/");
+        const src = isImage ? URL.createObjectURL(file) : null;
+        const icon = file.type.startsWith("video/") ? "fa-video" : "fa-file";
+        return `<div class="media-preview-card">
+          ${src ? `<img src="${src}" alt="${escapeHtml(file.name)}" loading="lazy" />` : `<div class="doc-thumb"><i class="fa-solid ${icon}"></i></div>`}
+          <p style="margin-top:8px;font-size:.85rem;color:#555;word-break:break-word;">${escapeHtml(file.webkitRelativePath || file.name)}</p>
+          <p style="font-size:.78rem;color:#999;">${formatBytes(file.size)}</p>
+        </div>`;
+      }).join("")}
+    </div>
+    ${files.length > shown.length ? `<p style="font-size:.85rem;color:#777;">Showing the first ${shown.length} of ${files.length.toLocaleString()} files. All supported files will be uploaded individually.</p>` : ""}
+  `;
 }
 
 function addQueueRow(name) {

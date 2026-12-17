@@ -106,6 +106,10 @@ async function ensureSchema() {
     await addColumnIfMissing(User, "whatsappJoinedAt", { type: DataTypes.DATE, allowNull: true });
     await addColumnIfMissing(GalleryItem, "publicId", { type: DataTypes.STRING(255), allowNull: true });
     await addColumnIfMissing(GalleryItem, "resourceType", { type: DataTypes.STRING(20), allowNull: true });
+    await addColumnIfMissing(GalleryItem, "contentHash", { type: DataTypes.STRING(64), allowNull: true });
+    const galleryTable = GalleryItem.getTableName();
+    const galleryTableName = typeof galleryTable === "string" ? galleryTable : galleryTable.tableName;
+    await sequelize.query(`CREATE INDEX IF NOT EXISTS "gallery_content_hash_lookup" ON "${galleryTableName}" ("contentHash") WHERE "contentHash" IS NOT NULL`);
     // Cover parish dashboard aggregates and dropdown filtering without
     // changing participant records or rebuilding existing tables.
     const userTable = User.getTableName();

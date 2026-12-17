@@ -418,7 +418,7 @@ function wireUploadForm() {
 
     // Detect each file independently. A mixed folder can contain photos and
     // videos; neither is forced into the document category.
-    let files = chosen.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name));
+    let files = chosen.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name));
     if (!files.length) {
       showError("No supported photos, videos or documents were found.");
       return;

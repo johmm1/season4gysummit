@@ -49,6 +49,17 @@ function initSidebarToggle() {
   // moment. (On a wide screen "sidebar-toggled" means hidden, so this
   // is a no-op there, which is fine — nothing to close.)
   sidebar.querySelectorAll("nav a, .sidebar-nav a").forEach((link) => {
+    // Gallery uploads are direct browser-to-Cloudinary requests. A normal
+    // page navigation would terminate them, so preserve the uploader tab
+    // and open the requested admin page separately until the batch finishes.
+    link.addEventListener("click", (event) => {
+      const activeAt = Number(localStorage.getItem("gySummitMediaUploadActive") || 0);
+      const uploadIsActive = activeAt > 0 && Date.now() - activeAt < 20000;
+      if (!uploadIsActive || !link.href) return;
+      event.preventDefault();
+      window.open(link.href, "_blank");
+      close();
+    }, true);
     link.addEventListener("click", close);
   });
 }

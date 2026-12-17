@@ -713,14 +713,21 @@ or click to browse
 </p>
 
 <input
-
 type="file"
-
 id="mediaFiles"
-
 multiple
+accept="image/*,video/*,.pdf,.doc,.docx"
+aria-label="Choose individual media files">
 
-accept="image/*,video/*,.pdf,.doc,.docx">
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+  <label for="mediaFolder" class="btn btn-outline" style="cursor:pointer;">
+    <i class="fa-solid fa-folder-open"></i> Choose an entire photo folder
+  </label>
+  <input type="file" id="mediaFolder" webkitdirectory directory multiple accept="image/*" style="max-width:100%;">
+</div>
+<p style="font-size:.85rem;color:#777;margin-top:8px;">
+  Select hundreds or thousands of photos at once. Each picture is uploaded separately to Cloudinary and saved as a Photo in the selected album. Folder uploads ignore non-image files and do not create document entries.
+</p>
 
 </div>
 

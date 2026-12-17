@@ -418,9 +418,48 @@ function wireUploadForm() {
 
     // Detect each file independently. A mixed folder can contain photos and
     // videos; neither is forced into the document category.
-    const files = chosen.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name));
+    let files = chosen.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name));
     if (!files.length) {
       showError("No supported photos, videos or documents were found.");
+      return;
+    }
+
+    // Compare image bytes with the existing gallery so renamed copies and
+    // repeated folder selections are skipped before they reach Cloudinary.
+    const selectedImageFiles = files.filter((file) => file.type.startsWith("image/"));
+    let duplicateCount = 0;
+    const contentHashes = new Map();
+    if (selectedImageFiles.length) {
+      try {
+        const { items: latestItems } = await apiFetch("/gallery");
+        items = latestItems;
+        const existingHashes = new Set(items.map((item) => item.contentHash).filter(Boolean));
+        const legacyNames = new Set(items
+          .filter((item) => !item.contentHash && item.mediaType === "photo" && item.caption && item.bytes != null)
+          .map((item) => String(item.caption).split(" — ").pop().toLowerCase() + "|" + Number(item.bytes)));
+        const seenHashes = new Set();
+        const duplicates = new Set();
+        for (const file of selectedImageFiles) {
+          const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+          const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+          contentHashes.set(file, hash);
+          const legacyKey = file.name.toLowerCase() + "|" + file.size;
+          if (existingHashes.has(hash) || seenHashes.has(hash) || legacyNames.has(legacyKey)) duplicates.add(file);
+          seenHashes.add(hash);
+        }
+        duplicateCount = duplicates.size;
+        files = files.filter((file) => !duplicates.has(file));
+        if (duplicateCount) {
+          const countHost = $("mediaSelectionCount");
+          if (countHost) countHost.textContent += " · " + duplicateCount.toLocaleString() + " existing/repeated image(s) will be skipped";
+        }
+      } catch (err) {
+        showError("Could not check the existing gallery for duplicates. Nothing has been uploaded; refresh and try again.");
+        return;
+      }
+    }
+    if (!files.length) {
+      showSuccess(duplicateCount.toLocaleString() + " duplicate image(s) found. Nothing new to upload.");
       return;
     }
     if (files.length !== chosen.length) {
@@ -491,6 +530,7 @@ function wireUploadForm() {
         method: "POST",
         body: {
           url, bytes, publicId, resourceType, caption,
+          contentHash: contentHashes.get(file) || undefined,
           albumName: album,
           mediaType: fileType === "photo" || fileType === "video" ? fileType : (detectedType || "document"),
           visibility, downloadable,
@@ -565,7 +605,7 @@ function wireUploadForm() {
     localStorage.removeItem(uploadActivityKey);
 
     if (successCount) {
-      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} media files uploaded as separate gallery items.${remainingFailures.length ? ` ${remainingFailures.length} still failed after automatic image retries; see Upload Progress.` : ""}`);
+      showSuccess(`${successCount.toLocaleString()} new media file(s) uploaded.${duplicateCount ? ` ${duplicateCount.toLocaleString()} duplicate image(s) skipped.` : ""}${remainingFailures.length ? ` ${remainingFailures.length} still failed after automatic image retries; see Upload Progress.` : ""}`);
       localStorage.removeItem(draftKey);
       form.reset();
       $("mediaPreview") && ($("mediaPreview").innerHTML = "");

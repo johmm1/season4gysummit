@@ -20,6 +20,7 @@ const PURPOSE_BY_TYPE = { photo: "gallery", video: "gallery", document: "documen
 
 let items = [];
 let activePreviewId = null;
+let uploadFormReady = false;
 const draftKey = "gySummitGalleryDraft";
 
 // Prevent native form navigation immediately. The admin session and initial media
@@ -30,8 +31,10 @@ document.getElementById("mediaUploadForm")?.addEventListener("submit", (event) =
   event.preventDefault();
 }, { capture: true });
 
-// Attach the livestream form handler before any awaited startup requests.
+// Attach interactive form handlers before any awaited startup requests. This prevents
+// a visible form from behaving like a native page-navigation form while startup runs.
 wirePublicMediaSettings();
+wireUploadForm();
 
 const admin = await requireAdminSession();
 if (admin) {
@@ -39,9 +42,9 @@ if (admin) {
   $("adminName") && ($("adminName").textContent = admin.fullName || "Admin");
   $("adminRole") && ($("adminRole").textContent = admin.role?.replace(/_/g, " ") || "Admin");
   await load();
+  uploadFormReady = true;
   restoreDraft();
   wireQuickActions();
-  wireUploadForm();
   wireFilters();
   wireModal();
   await loadPublicMediaSettings();
@@ -409,6 +412,10 @@ function wireUploadForm() {
 
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!uploadFormReady) {
+      showError("The media centre is still starting. Please wait a moment, then upload again.");
+      return;
+    }
     const chosen = selectedFiles();
     if (!chosen.length) { showError("Choose files or select a folder containing photos and/or videos."); return; }
 

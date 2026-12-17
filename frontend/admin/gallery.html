@@ -501,25 +501,6 @@ Cloudinary checked during upload
 <div class="form-grid">
 
 <!-- ==========================================
-MEDIA TYPE
-========================================== -->
-
-<div class="form-group">
-
-<label>
-
-Media Type
-
-</label>
-
-<select id="mediaType" required>
-<option value="auto" selected>Auto-detect each file</option>
-</select>
-<p style="font-size:.85rem;color:#777;">Photos and videos in the same selection or folder are identified and saved under their correct media type automatically.</p>
-
-</div>
-
-<!-- ==========================================
 ALBUM
 ========================================== -->
 
@@ -695,21 +676,18 @@ or click to browse
 
 </p>
 
-<input
-type="file"
-id="mediaFiles"
-multiple
-accept="image/*,video/*,.pdf,.doc,.docx"
-aria-label="Choose individual media files">
-
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
-  <label for="mediaFolder" class="btn btn-outline" style="cursor:pointer;">
-    <i class="fa-solid fa-folder-open"></i> Choose an entire media folder
+  <label for="mediaFiles" class="btn btn-primary" style="cursor:pointer;">
+    <i class="fa-solid fa-file-arrow-up"></i> Choose individual files
   </label>
-  <input type="file" id="mediaFolder" webkitdirectory directory multiple accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" style="max-width:100%;">
+  <input type="file" id="mediaFiles" multiple accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" aria-label="Choose individual photos, videos or documents" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);">
+  <label for="mediaFolder" class="btn btn-outline" style="cursor:pointer;">
+    <i class="fa-solid fa-folder-open"></i> Choose an entire folder
+  </label>
+  <input type="file" id="mediaFolder" webkitdirectory directory multiple accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" aria-label="Choose a folder containing media" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);">
 </div>
 <p style="font-size:.85rem;color:#777;margin-top:8px;">
-  Select a folder containing photos, videos or documents. Each supported file is uploaded separately to Cloudinary and automatically classified as a photo, video or document.
+  Choose individual files or a whole folder. You can select photos and videos together; every file is uploaded separately and its type is detected automatically.
 </p>
 
 </div>
@@ -2612,7 +2590,7 @@ CLOUDINARY
 
 
 
-<script type="module" src="../assets/js/gallery.js?v=20261217-auto-media"></script>
+<script type="module" src="../assets/js/gallery.js?v=20261217-files-or-folder"></script>
 
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>

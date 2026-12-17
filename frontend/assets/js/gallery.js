@@ -378,12 +378,12 @@ function wireUploadForm() {
     }
   });
 
-  fileInput?.addEventListener("change", () => {
-    const chosen = selectedFiles();
-    renderFilePreview(chosen);
-  });
-  folderInput?.addEventListener("change", () => {
-    renderFilePreview(selectedFiles());
+  const refreshSelectedFiles = () => renderFilePreview(selectedFiles());
+  // Listen to both input and change: mobile file pickers and folder pickers
+  // do not always dispatch the same event consistently.
+  ["input", "change"].forEach((eventName) => {
+    fileInput?.addEventListener(eventName, refreshSelectedFiles);
+    folderInput?.addEventListener(eventName, refreshSelectedFiles);
   });
   form?.addEventListener("reset", () => {
     const countHost = $("mediaSelectionCount");
@@ -560,18 +560,18 @@ function restoreDraft() {
 }
 
 function renderFilePreview(fileList) {
-  const preview = $("mediaPreview");
-  if (!preview) return;
   const files = Array.from(fileList || []);
   const imageCount = files.filter((file) => file.type.startsWith("image/")).length;
   const videoCount = files.filter((file) => file.type.startsWith("video/")).length;
   const documentCount = files.length - imageCount - videoCount;
   const countHost = $("mediaSelectionCount");
   if (countHost) {
-    countHost.innerHTML = files.length
-      ? `<strong>${imageCount.toLocaleString()} images selected</strong> · ${videoCount.toLocaleString()} videos · ${documentCount.toLocaleString()} documents · ${files.length.toLocaleString()} files total`
+    countHost.textContent = files.length
+      ? `${imageCount.toLocaleString()} images selected · ${videoCount.toLocaleString()} videos · ${documentCount.toLocaleString()} documents · ${files.length.toLocaleString()} files total`
       : "No files selected yet.";
   }
+  const preview = $("mediaPreview");
+  if (!preview) return;
   preview.innerHTML = files.map((file) => {
     const isImage = file.type.startsWith("image/");
     const src = isImage ? URL.createObjectURL(file) : null;

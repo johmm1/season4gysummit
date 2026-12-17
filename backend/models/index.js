@@ -208,6 +208,8 @@ const GalleryItem = sequelize.define("GalleryItem", {
   // Cloudinary identifiers, kept so the file can be deleted when the item is.
   publicId: { type: DataTypes.STRING(255), allowNull: true },
   resourceType: { type: DataTypes.STRING(20), allowNull: true },
+  // SHA-256 of original image bytes, used to skip duplicate folder re-uploads.
+  contentHash: { type: DataTypes.STRING(64), allowNull: true },
 });
 
 const SportsEvent = sequelize.define("SportsEvent", {

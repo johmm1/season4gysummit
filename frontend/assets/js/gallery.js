@@ -385,6 +385,12 @@ function wireUploadForm() {
   folderInput?.addEventListener("change", () => {
     renderFilePreview(selectedFiles());
   });
+  form?.addEventListener("reset", () => {
+    const countHost = $("mediaSelectionCount");
+    if (countHost) countHost.textContent = "No files selected yet.";
+    const preview = $("mediaPreview");
+    if (preview) preview.innerHTML = "";
+  });
 
   on("saveMediaDraft", "click", () => {
     const draft = {

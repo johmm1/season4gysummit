@@ -513,16 +513,9 @@ Media Type
 </label>
 
 <select id="mediaType" required>
-
-<option value="">Select Type</option>
-
-<option value="photo">📷 Photos</option>
-
-<option value="video">🎥 Videos</option>
-
-<option value="document">📄 Documents</option>
-
+<option value="auto" selected>Auto-detect each file</option>
 </select>
+<p style="font-size:.85rem;color:#777;">Photos and videos in the same selection or folder are identified and saved under their correct media type automatically.</p>
 
 </div>
 
@@ -711,12 +704,12 @@ aria-label="Choose individual media files">
 
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;">
   <label for="mediaFolder" class="btn btn-outline" style="cursor:pointer;">
-    <i class="fa-solid fa-folder-open"></i> Choose an entire photo folder
+    <i class="fa-solid fa-folder-open"></i> Choose an entire media folder
   </label>
-  <input type="file" id="mediaFolder" webkitdirectory directory multiple accept="image/*" style="max-width:100%;">
+  <input type="file" id="mediaFolder" webkitdirectory directory multiple accept="image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" style="max-width:100%;">
 </div>
 <p style="font-size:.85rem;color:#777;margin-top:8px;">
-  Select hundreds or thousands of photos at once. Each picture is uploaded separately to Cloudinary and saved as a Photo in the selected album. Folder uploads ignore non-image files and do not create document entries.
+  Select a folder containing photos, videos or documents. Each supported file is uploaded separately to Cloudinary and automatically classified as a photo, video or document.
 </p>
 
 </div>
@@ -2619,7 +2612,7 @@ CLOUDINARY
 
 
 
-<script type="module" src="../assets/js/gallery.js?v=20261217-day-albums"></script>
+<script type="module" src="../assets/js/gallery.js?v=20261217-auto-media"></script>
 
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>

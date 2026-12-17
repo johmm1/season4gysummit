@@ -165,7 +165,12 @@ router.post(
     // Final guard for simultaneous uploads from separate tabs or devices.
     if (body.contentHash) {
       const existing = await GalleryItem.findOne({ where: { contentHash: body.contentHash } });
-      if (existing) return res.status(200).json({ item: existing, duplicate: true });
+      if (existing) {
+        // The browser normally skips before upload. If two sessions race,
+        // remove the just-uploaded duplicate asset so Cloudinary stays clean.
+        if (body.publicId) await destroyAsset(body.publicId, body.resourceType || "image");
+        return res.status(200).json({ item: existing, duplicate: true });
+      }
     }
     const item = await GalleryItem.create({ ...body, uploadedById: req.auth.userId, isApproved: autoApprove });
     res.status(201).json({ item, duplicate: false });

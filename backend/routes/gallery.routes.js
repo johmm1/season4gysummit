@@ -223,13 +223,16 @@ router.delete(
   asyncHandler(async (req, res) => {
     const albumName = z.string().trim().min(1).max(80).parse(req.params.albumName);
     const albumItems = await GalleryItem.findAll({ where: { albumName } });
-    if (!albumItems.length) throw new ApiError(404, "This album is empty or no longer exists.");
+    const photoItems = albumItems.filter((item) => item.mediaType === "photo");
+    const preservedCount = albumItems.length - photoItems.length;
+    if (!photoItems.length) throw new ApiError(404, "This album has no photos to delete. Videos and documents are left untouched.");
 
     const deletedIds = [];
     const failedIds = [];
-    for (const item of albumItems) {
-      // Do not remove the database record if Cloudinary confirms a failure.
-      const cloudinaryDeleted = Boolean(item.publicId) && await destroyAsset(item.publicId, item.resourceType || (item.mediaType === "video" ? "video" : item.mediaType === "document" ? "raw" : "image"));
+    for (const item of photoItems) {
+      // This album action is image-only: videos and documents are deliberately
+      // preserved. Keep a photo's database row if Cloudinary deletion fails.
+      const cloudinaryDeleted = Boolean(item.publicId) && await destroyAsset(item.publicId, item.resourceType || "image");
       if (!cloudinaryDeleted) {
         failedIds.push(item.id);
         continue;
@@ -238,17 +241,18 @@ router.delete(
       deletedIds.push(item.id);
     }
 
-    await logAction(req.auth.userId, "GALLERY_ALBUM_DELETED", "gallery", albumName, {
-      deletedCount: deletedIds.length, failedCount: failedIds.length,
+    await logAction(req.auth.userId, "GALLERY_ALBUM_IMAGES_DELETED", "gallery", albumName, {
+      deletedCount: deletedIds.length, failedCount: failedIds.length, preservedCount,
     });
     res.status(failedIds.length ? 207 : 200).json({
       ok: failedIds.length === 0,
       albumName,
       deletedCount: deletedIds.length,
       failedCount: failedIds.length,
+      preservedCount,
       message: failedIds.length
-        ? `${deletedIds.length} item(s) deleted; ${failedIds.length} item(s) could not be removed from Cloudinary and remain available for retry.`
-        : `Album "${albumName}" and all ${deletedIds.length} registered media item(s) were deleted.`,
+        ? `${deletedIds.length} photo(s) deleted; ${failedIds.length} photo(s) could not be removed from Cloudinary and remain available for retry. Videos/documents were preserved.`
+        : `Deleted ${deletedIds.length} photo(s) from album "${albumName}". Videos and documents were preserved.`,
     });
   })
 );

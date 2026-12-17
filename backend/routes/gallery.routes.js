@@ -229,7 +229,7 @@ router.delete(
     const failedIds = [];
     for (const item of albumItems) {
       // Do not remove the database record if Cloudinary confirms a failure.
-      const cloudinaryDeleted = !item.publicId || await destroyAsset(item.publicId, item.resourceType || (item.mediaType === "video" ? "video" : item.mediaType === "document" ? "raw" : "image"));
+      const cloudinaryDeleted = Boolean(item.publicId) && await destroyAsset(item.publicId, item.resourceType || (item.mediaType === "video" ? "video" : item.mediaType === "document" ? "raw" : "image"));
       if (!cloudinaryDeleted) {
         failedIds.push(item.id);
         continue;

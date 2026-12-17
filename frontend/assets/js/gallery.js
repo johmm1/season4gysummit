@@ -386,8 +386,16 @@ function wireUploadForm() {
     }
   });
 
-  fileInput?.addEventListener("change", () => renderFilePreview(selectedFiles()));
-  folderInput?.addEventListener("change", () => renderFilePreview(selectedFiles()));
+  fileInput?.addEventListener("change", () => {
+    const chosen = selectedFiles();
+    if (chosen.length && chosen.every((file) => file.type.startsWith("image/"))) $("mediaType").value = "photo";
+    renderFilePreview(chosen);
+  });
+  folderInput?.addEventListener("change", () => {
+    // Folder selection is always a photo batch, never a document upload.
+    $("mediaType").value = "photo";
+    renderFilePreview(selectedFiles());
+  });
 
   on("saveMediaDraft", "click", () => {
     const draft = {

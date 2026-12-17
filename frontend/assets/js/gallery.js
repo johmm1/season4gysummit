@@ -457,6 +457,38 @@ function wireUploadForm() {
     let successCount = 0;
     const failures = [];
     const concurrency = Math.min(4, files.length);
+    const maxImageRetries = 2;
+
+    function updateBatchProgress(label = "Uploading") {
+      const pct = Math.round((completed / files.length) * 100);
+      $("batchUploadProgress")?.style.setProperty("width", pct + "%");
+      const status = $("batchUploadStatus");
+      if (status) status.textContent = `${label}: ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files loaded · ${pct}% initial batch`;
+      const details = $("batchUploadDetails");
+      if (details) details.textContent = `Processed ${completed.toLocaleString()} / ${files.length.toLocaleString()} initial files · ${successCount.toLocaleString()} successful · ${failures.length.toLocaleString()} awaiting retry/failure`;
+      if (uploadBtn) uploadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${label} ${completed}/${files.length}…`;
+    }
+
+    async function uploadOne(file) {
+      const fileType = file.type.startsWith("image/") ? "photo" : file.type.startsWith("video/") ? "video" : "document";
+      const { url, bytes, mediaType: detectedType, publicId, resourceType } = await uploadFile(
+        file,
+        PURPOSE_BY_TYPE[fileType]
+      );
+      const caption = files.length > 1
+        ? [titleBase, file.name].filter(Boolean).join(" — ")
+        : (titleBase || description || file.name);
+
+      await apiFetch("/gallery", {
+        method: "POST",
+        body: {
+          url, bytes, publicId, resourceType, caption,
+          albumName: album,
+          mediaType: fileType === "photo" || fileType === "video" ? fileType : (detectedType || "document"),
+          visibility, downloadable,
+        },
+      });
+    }
 
     async function worker() {
       while (true) {
@@ -464,60 +496,72 @@ function wireUploadForm() {
         if (index >= files.length) return;
         const file = files[index];
         try {
-          const fileType = file.type.startsWith("image/") ? "photo" : file.type.startsWith("video/") ? "video" : "document";
-          const { url, bytes, mediaType: detectedType, publicId, resourceType } = await uploadFile(
-            file,
-            PURPOSE_BY_TYPE[fileType]
-          );
-          const caption = files.length > 1
-            ? [titleBase, file.name].filter(Boolean).join(" — ")
-            : (titleBase || description || file.name);
-
-          await apiFetch("/gallery", {
-            method: "POST",
-            body: {
-              url, bytes, publicId, resourceType, caption,
-              albumName: album,
-              // Classify each file from its actual MIME type, including mixed batches.
-              mediaType: fileType === "photo" || fileType === "video" ? fileType : (detectedType || "document"),
-              visibility, downloadable,
-            },
-          });
+          await uploadOne(file);
           successCount++;
         } catch (err) {
-          failures.push(`${file.name}: ${err.message || "Upload failed"}`);
+          failures.push({
+            file,
+            message: err.message || "Upload failed",
+            attempts: 1,
+            retryableImage: file.type.startsWith("image/"),
+          });
         } finally {
           completed++;
-          const pct = Math.round((completed / files.length) * 100);
-          $("batchUploadProgress")?.style.setProperty("width", pct + "%");
-          const status = $("batchUploadStatus");
-          if (status) status.textContent = `Loaded ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files · ${pct}% complete`;
-          const details = $("batchUploadDetails");
-          if (details) details.textContent = `Processed ${completed.toLocaleString()} / ${files.length.toLocaleString()} · ${successCount.toLocaleString()} successful · ${failures.length.toLocaleString()} failed`;
-          if (uploadBtn) uploadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading ${completed}/${files.length}…`;
+          updateBatchProgress();
         }
       }
     }
 
+    // Finish every first-pass upload before attempting any retry.
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
+
+    // Retry failed images in their own pass so a temporary network/storage
+    // problem on one image never blocks the remaining initial uploads.
+    let retryQueue = failures.filter((failure) => failure.retryableImage);
+    for (let retryRound = 1; retryRound <= maxImageRetries && retryQueue.length; retryRound++) {
+      const thisRound = retryQueue;
+      retryQueue = [];
+      const status = $("batchUploadStatus");
+      if (status) status.textContent = `Initial batch finished. Retrying ${thisRound.length.toLocaleString()} failed image(s) — attempt ${retryRound} of ${maxImageRetries}…`;
+      const retryResults = await Promise.all(thisRound.map(async (failure) => {
+        try {
+          await uploadOne(failure.file);
+          successCount++;
+          return { failure, success: true };
+        } catch (err) {
+          failure.attempts++;
+          failure.message = err.message || "Upload failed";
+          return { failure, success: false };
+        }
+      }));
+      for (const result of retryResults) {
+        if (!result.success) retryQueue.push(result.failure);
+      }
+      const recovered = thisRound.length - retryQueue.length;
+      const details = $("batchUploadDetails");
+      if (details) details.textContent = `Retry pass ${retryRound}/${maxImageRetries}: ${recovered.toLocaleString()} recovered · ${retryQueue.length.toLocaleString()} images still failing`;
+      if (uploadBtn) uploadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Retrying images…`;
+    }
+
+    const remainingFailures = failures.filter((failure) => !failure.retryableImage || retryQueue.includes(failure));
     const failureHost = $("batchUploadFailures");
     const finalStatus = $("batchUploadStatus");
-    if (finalStatus) finalStatus.textContent = `Finished: ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files loaded · ${Math.round((completed / files.length) * 100)}% processed`;
+    if (finalStatus) finalStatus.textContent = `Finished: ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files loaded · ${remainingFailures.length.toLocaleString()} still failed`;
     const finalDetails = $("batchUploadDetails");
-    if (finalDetails) finalDetails.textContent = `Complete · ${successCount.toLocaleString()} successful · ${failures.length.toLocaleString()} failed`;
-    if (failureHost && failures.length) {
-      failureHost.textContent = "Failed (first 10): " + failures.slice(0, 10).join(" | ");
+    if (finalDetails) finalDetails.textContent = `Complete · ${successCount.toLocaleString()} successful · ${remainingFailures.length.toLocaleString()} failed after image retries`;
+    if (failureHost && remainingFailures.length) {
+      failureHost.textContent = "Still failed (first 10): " + remainingFailures.slice(0, 10).map((failure) => `${failure.file.name} (${failure.attempts} attempts): ${failure.message}`).join(" | ");
     }
     if (uploadBtn) { uploadBtn.disabled = false; uploadBtn.innerHTML = uploadBtn.dataset.original; }
 
     if (successCount) {
-      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} media files uploaded as separate gallery items.${failures.length ? ` ${failures.length} failed; see Upload Progress.` : ""}`);
+      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} media files uploaded as separate gallery items.${remainingFailures.length ? ` ${remainingFailures.length} still failed after automatic image retries; see Upload Progress.` : ""}`);
       localStorage.removeItem(draftKey);
       form.reset();
       $("mediaPreview") && ($("mediaPreview").innerHTML = "");
       await load();
     } else {
-      showError("None of the files uploaded successfully. See Upload Progress for the errors.");
+      showError("None of the files uploaded successfully, including automatic image retries. See Upload Progress for the errors.");
     }
   });
 }

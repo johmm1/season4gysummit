@@ -129,7 +129,7 @@ function populateAlbumOptions() {
   const deleteSelect = $("deleteAlbumSelect");
   if (deleteSelect) {
     const selected = deleteSelect.value;
-    const albumNames = [...new Set(items.map((item) => item.albumName || "General"))]
+    const albumNames = [...new Set(items.filter((item) => item.mediaType === "photo").map((item) => item.albumName || "General"))]
       .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
     deleteSelect.innerHTML = '<option value="">Choose an album to delete</option>';
     albumNames.forEach((name) => {
@@ -841,17 +841,14 @@ async function deleteAlbum() {
   const albumName = $("deleteAlbumSelect")?.value;
   if (!albumName) return;
   const albumItems = items.filter((item) => (item.albumName || "General") === albumName);
-  if (!albumItems.length) {
-    showError("This album has no registered media. Refresh the library and try again.");
+  const photoCount = albumItems.filter((item) => item.mediaType === "photo").length;
+  const preservedVideos = albumItems.filter((item) => item.mediaType === "video").length;
+  const preservedDocuments = albumItems.filter((item) => item.mediaType === "document").length;
+  if (!photoCount) {
+    showError("This album has no photos to delete. Videos and documents are always preserved.");
     return;
   }
-  const counts = {
-    photos: albumItems.filter((item) => item.mediaType === "photo").length,
-    videos: albumItems.filter((item) => item.mediaType === "video").length,
-    documents: albumItems.filter((item) => item.mediaType === "document").length,
-  };
-  const summary = `${counts.photos} photo(s), ${counts.videos} video(s), and ${counts.documents} document(s)`;
-  if (!confirm(`Permanently delete the "${albumName}" album from Cloudinary and the gallery?\n\nThis will remove ${summary}. This cannot be undone. Other albums will remain untouched.`)) return;
+  if (!confirm(`Delete all ${photoCount} photo(s) in "${albumName}" from Cloudinary?\n\nVideos (${preservedVideos}) and documents (${preservedDocuments}) will remain untouched. Other albums will not be affected. This cannot be undone.`)) return;
 
   const button = $("deleteAlbumBtn");
   const original = button?.innerHTML;

@@ -341,8 +341,6 @@ async function runCertificateGeneration(type, buttonId) {
 }
 
 function focusUpload(type) {
-  const typeSelect = $("mediaType");
-  if (typeSelect) typeSelect.value = type;
   document.getElementById("mediaUploadForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
   $("mediaFiles")?.focus();
 }
@@ -390,12 +388,9 @@ function wireUploadForm() {
 
   fileInput?.addEventListener("change", () => {
     const chosen = selectedFiles();
-    if (chosen.length && chosen.every((file) => file.type.startsWith("image/"))) $("mediaType").value = "photo";
     renderFilePreview(chosen);
   });
   folderInput?.addEventListener("change", () => {
-    // Folder selection is always a photo batch, never a document upload.
-    $("mediaType").value = "photo";
     renderFilePreview(selectedFiles());
   });
 
@@ -414,22 +409,18 @@ function wireUploadForm() {
 
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const mediaType = $("mediaType")?.value;
     const chosen = selectedFiles();
-    if (!mediaType) { showError("Choose a media type first."); return; }
-    if (!chosen.length) { showError("Choose photos or select a folder containing photos."); return; }
+    if (!chosen.length) { showError("Choose files or select a folder containing photos and/or videos."); return; }
 
-    // A folder batch is deliberately photo-only: every image becomes its own
-    // gallery record. It can never be stored as a document/archive.
-    const files = mediaType === "photo"
-      ? chosen.filter((file) => file.type.startsWith("image/"))
-      : chosen;
+    // Detect each file independently. A mixed folder can contain photos and
+    // videos; neither is forced into the document category.
+    const files = chosen.filter((file) => file.type.startsWith("image/") || file.type.startsWith("video/") || /\\.(pdf|docx?|pptx?|xlsx?|txt)$/i.test(file.name));
     if (!files.length) {
-      showError("No supported image files were found. Choose a folder containing JPG, PNG, WebP or other browser-recognised images.");
+      showError("No supported photos, videos or documents were found.");
       return;
     }
-    if (mediaType === "photo" && files.length !== chosen.length) {
-      showError(`${chosen.length - files.length} non-image file(s) were skipped. Only pictures will be uploaded as Photos.`);
+    if (files.length !== chosen.length) {
+      showError(`${chosen.length - files.length} unsupported file(s) will be skipped.`);
     }
 
     const uploadBtn = $("uploadMedia");
@@ -449,9 +440,9 @@ function wireUploadForm() {
       <div class="queue-item">
         <i class="fa-solid fa-cloud-arrow-up"></i>
         <div class="queue-item-body">
-          <div class="queue-item-name">Bulk photo upload</div>
+          <div class="queue-item-name">Bulk media upload</div>
           <div class="queue-progress-track"><div class="queue-progress-fill" id="batchUploadProgress" style="width:0%"></div></div>
-          <div class="queue-item-status" id="batchUploadStatus">Preparing ${files.length} individual images…</div>
+          <div class="queue-item-status" id="batchUploadStatus">Preparing ${files.length} individual media files…</div>
           <div class="queue-item-status" id="batchUploadFailures"></div>
         </div>
       </div>`;
@@ -468,9 +459,10 @@ function wireUploadForm() {
         if (index >= files.length) return;
         const file = files[index];
         try {
+          const fileType = file.type.startsWith("image/") ? "photo" : file.type.startsWith("video/") ? "video" : "document";
           const { url, bytes, mediaType: detectedType, publicId, resourceType } = await uploadFile(
             file,
-            PURPOSE_BY_TYPE[mediaType] || "gallery"
+            PURPOSE_BY_TYPE[fileType]
           );
           const caption = files.length > 1
             ? [titleBase, file.name].filter(Boolean).join(" — ")
@@ -481,8 +473,8 @@ function wireUploadForm() {
             body: {
               url, bytes, publicId, resourceType, caption,
               albumName: album,
-              // Enforce photo classification for image batches; never "document".
-              mediaType: mediaType === "photo" ? "photo" : detectedType,
+              // Classify each file from its actual MIME type, including mixed batches.
+              mediaType: fileType === "photo" || fileType === "video" ? fileType : (detectedType || "document"),
               visibility, downloadable,
             },
           });
@@ -508,7 +500,7 @@ function wireUploadForm() {
     if (uploadBtn) { uploadBtn.disabled = false; uploadBtn.innerHTML = uploadBtn.dataset.original; }
 
     if (successCount) {
-      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} images/files uploaded as separate gallery items.${failures.length ? ` ${failures.length} failed; see Upload Progress.` : ""}`);
+      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} media files uploaded as separate gallery items.${failures.length ? ` ${failures.length} failed; see Upload Progress.` : ""}`);
       localStorage.removeItem(draftKey);
       form.reset();
       $("mediaPreview") && ($("mediaPreview").innerHTML = "");

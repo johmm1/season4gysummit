@@ -6,13 +6,7 @@
 import { requireAdminSession, wireLogoutButton } from "./auth.js";
 import { apiFetch, apiDownload, showError, showSuccess, escapeHtml, formatBytes, $, on, debounce, cloudThumb, cloudVideoPoster } from "./utils.js";
 import { uploadFile } from "./fileUpload.js";
-import { loadPageSettings, wireSettingsForms, wireSettingsFileUploads } from "./settingsHelpers.js";
 import { shareGysContent } from "./whatsappShare.js";
-
-const GALLERY_FORMS = [
-  "certificateSettingsForm", "certificateTemplatesForm", "digitalSignaturesForm", "certAutoGenerationForm", "certificateTextForm",
-  "gallerySettingsForm", "downloadPermissionsForm", "watermarkForm", "galleryVisibilityForm", "storageSettingsForm",
-];
 
 const PRESET_ALBUMS = ["Arrival", "Day 2", "Day 3", "Day 4", "Departure"];
 
@@ -33,7 +27,6 @@ document.getElementById("mediaUploadForm")?.addEventListener("submit", (event) =
 
 // Attach interactive form handlers before any awaited startup requests. This prevents
 // a visible form from behaving like a native page-navigation form while startup runs.
-wirePublicMediaSettings();
 wireUploadForm();
 
 const admin = await requireAdminSession();
@@ -47,10 +40,6 @@ if (admin) {
   wireQuickActions();
   wireFilters();
   wireModal();
-  await loadPublicMediaSettings();
-  await loadPageSettings(GALLERY_FORMS);
-  wireSettingsForms();
-  wireSettingsFileUploads();
 }
 
 /* ==========================================================
@@ -711,124 +700,4 @@ async function remove(id) {
   } catch (err) {
     showError(err.message || "Could not delete this item.");
   }
-}
-
-
-/* ==========================================================
-   PUBLIC LIVESTREAM + EXTERNAL MEDIA LINKS
-   ========================================================== */
-let publicMediaLinks = [];
-let livestreamSettings = {};
-async function loadPublicMediaSettings() {
-  try {
-    const settings = await apiFetch("/gallery/public-content-settings");
-    livestreamSettings = settings.livestreamSettingsForm || {};
-    publicMediaLinks = Array.isArray(settings.mediaLinksForm?.links) ? settings.mediaLinksForm.links : [];
-    $("liveTitle").value = livestreamSettings.title || "";
-    $("liveYoutubeUrl").value = livestreamSettings.youtubeUrl || (livestreamSettings.url && /youtu/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
-    $("liveFacebookUrl").value = livestreamSettings.facebookUrl || (livestreamSettings.url && /facebook/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
-    $("liveTiktokUrl").value = livestreamSettings.tiktokUrl || (livestreamSettings.url && /tiktok/i.test(livestreamSettings.url) ? livestreamSettings.url : "");
-    $("liveStartTime").value = livestreamSettings.startTime || "";
-    $("liveStatus").value = livestreamSettings.status || "scheduled";
-    $("liveNotice").value = livestreamSettings.notice || "";
-    $("liveEnabled").checked = livestreamSettings.enabled === true;
-    renderPublicMediaLinksAdmin();
-  } catch (err) { showError(err.message || "Could not load livestream settings."); }
-}
-function wirePublicMediaSettings() {
-  $("saveLivestreamSettings")?.addEventListener("click", async () => {
-    const form = $("livestreamSettingsForm");
-    const button = form?.querySelector('button[type="submit"]');
-    const status = $("livestreamSaveStatus");
-    const setStatus = (message, ok = false) => {
-      if (status) {
-        status.textContent = message;
-        status.style.color = ok ? "#15803d" : "#b45309";
-      }
-    };
-    const next = {
-      enabled: $("liveEnabled").checked,
-      title: $("liveTitle").value.trim(),
-      youtubeUrl: $("liveYoutubeUrl").value.trim(),
-      facebookUrl: $("liveFacebookUrl").value.trim(),
-      tiktokUrl: $("liveTiktokUrl").value.trim(),
-      startTime: $("liveStartTime").value.trim(),
-      status: $("liveStatus").value,
-      notice: $("liveNotice").value.trim(),
-    };
-    const platformLinks = [next.youtubeUrl, next.facebookUrl, next.tiktokUrl].filter(Boolean);
-    if (platformLinks.some((url) => !(url.startsWith("https://") || url.startsWith("http://")))) {
-      setStatus("Save failed: each link must begin with https:// or http://.");
-      showError("All livestream links must start with https:// or http://.");
-      return;
-    }
-    if (button) button.disabled = true;
-    setStatus("Saving livestream settings…");
-    try {
-      await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { livestreamSettingsForm: next } });
-      const verified = await apiFetch("/gallery/public-content-settings");
-      const saved = verified.livestreamSettingsForm || {};
-      const fields = ["enabled", "title", "youtubeUrl", "facebookUrl", "tiktokUrl", "startTime", "status", "notice"];
-      if (fields.some((key) => (saved[key] ?? (key === "enabled" ? false : "")) !== next[key])) {
-        throw new Error("The server accepted the request but the saved settings did not match. Please try again.");
-      }
-      livestreamSettings = saved;
-      setStatus("Settings saved and verified. The public page will use these links.", true);
-      showSuccess("Livestream settings saved and verified.");
-    } catch (err) {
-      setStatus("Save failed: " + (err.message || "Could not save livestream settings."));
-      showError(err.message || "Could not save livestream settings.");
-    } finally {
-      if (button) button.disabled = false;
-    }
-  });
-  $("publicMediaLinkForm")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const url = $("publicMediaUrl").value.trim();
-    if (!/^https?:\/\//i.test(url)) { showError("Enter a valid web link."); return; }
-    const nextLinks = [...publicMediaLinks, { id: crypto.randomUUID(), title: $("publicMediaTitle").value.trim(), url, description: $("publicMediaDescription").value.trim(), createdAt: new Date().toISOString() }];
-    if (await savePublicMediaLinks(nextLinks)) e.target.reset();
-  });
-}
-async function savePublicMediaLinks(nextLinks = publicMediaLinks) {
-  try {
-    await apiFetch("/gallery/public-content-settings", { method: "PUT", body: { mediaLinksForm: { links: nextLinks } } });
-    const verified = await apiFetch("/gallery/public-content-settings");
-    const savedLinks = Array.isArray(verified.mediaLinksForm?.links) ? verified.mediaLinksForm.links : [];
-    if (JSON.stringify(savedLinks) !== JSON.stringify(nextLinks)) {
-      throw new Error("The server did not return the links just saved. Your changes have not been confirmed.");
-    }
-    publicMediaLinks = savedLinks;
-    renderPublicMediaLinksAdmin();
-    showSuccess("Public media links saved and verified.");
-    return true;
-  } catch (err) {
-    showError(err.message || "Could not save media links.");
-    return false;
-  }
-}
-function renderPublicMediaLinksAdmin() {
-  const host = $("publicMediaLinksAdmin");
-  if (!host) return;
-  host.innerHTML = publicMediaLinks.length ? publicMediaLinks.map((link) => `
-    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid #eee">
-      <div><strong>${escapeHtml(link.title)}</strong><div style="font-size:.85rem;color:#777">${escapeHtml(link.url)}</div><small>${escapeHtml(link.description || "")}</small></div>
-      <button type="button" class="btn btn-outline btn-sm" data-edit-public-link="${escapeHtml(link.id)}">Edit</button><button type="button" class="btn btn-outline btn-sm" data-remove-public-link="${escapeHtml(link.id)}">Delete</button>
-    </div>`).join("") : "<p>No public media links have been added.</p>";
-  host.querySelectorAll("[data-edit-public-link]").forEach((button) => button.addEventListener("click", async () => {
-    const item = publicMediaLinks.find((link) => link.id === button.dataset.editPublicLink);
-    if (!item) return;
-    const title = prompt("Media title:", item.title); if (title === null) return;
-    const url = prompt("Media URL:", item.url); if (url === null) return;
-    const description = prompt("Description:", item.description || ""); if (description === null) return;
-    if (!/^https?:\/\//i.test(url.trim())) { showError("Enter a valid web link."); return; }
-    const nextLinks = publicMediaLinks.map((link) => link.id === item.id
-      ? { ...link, title: title.trim(), url: url.trim(), description: description.trim() }
-      : link);
-    await savePublicMediaLinks(nextLinks);
-  }));
-  host.querySelectorAll("[data-remove-public-link]").forEach((button) => button.addEventListener("click", async () => {
-    const nextLinks = publicMediaLinks.filter((link) => link.id !== button.dataset.removePublicLink);
-    await savePublicMediaLinks(nextLinks);
-  }));
 }

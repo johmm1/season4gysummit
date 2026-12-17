@@ -449,7 +449,8 @@ function wireUploadForm() {
         <div class="queue-item-body">
           <div class="queue-item-name">Bulk media upload</div>
           <div class="queue-progress-track"><div class="queue-progress-fill" id="batchUploadProgress" style="width:0%"></div></div>
-          <div class="queue-item-status" id="batchUploadStatus">Preparing ${files.length} individual media files…</div>
+          <div class="queue-item-status" id="batchUploadStatus" role="status" aria-live="polite">Loaded 0 / ${files.length.toLocaleString()} files · 0% complete</div>
+          <div class="queue-item-status" id="batchUploadDetails">Processed 0 / ${files.length.toLocaleString()} · 0 successful · 0 failed</div>
           <div class="queue-item-status" id="batchUploadFailures"></div>
         </div>
       </div>`;
@@ -493,7 +494,9 @@ function wireUploadForm() {
           const pct = Math.round((completed / files.length) * 100);
           $("batchUploadProgress")?.style.setProperty("width", pct + "%");
           const status = $("batchUploadStatus");
-          if (status) status.textContent = `Processed ${completed.toLocaleString()} of ${files.length.toLocaleString()} · ${successCount.toLocaleString()} uploaded · ${failures.length.toLocaleString()} failed`;
+          if (status) status.textContent = `Loaded ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files · ${pct}% complete`;
+          const details = $("batchUploadDetails");
+          if (details) details.textContent = `Processed ${completed.toLocaleString()} / ${files.length.toLocaleString()} · ${successCount.toLocaleString()} successful · ${failures.length.toLocaleString()} failed`;
           if (uploadBtn) uploadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading ${completed}/${files.length}…`;
         }
       }
@@ -501,6 +504,10 @@ function wireUploadForm() {
 
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
     const failureHost = $("batchUploadFailures");
+    const finalStatus = $("batchUploadStatus");
+    if (finalStatus) finalStatus.textContent = `Finished: ${successCount.toLocaleString()} / ${files.length.toLocaleString()} files loaded · ${Math.round((completed / files.length) * 100)}% processed`;
+    const finalDetails = $("batchUploadDetails");
+    if (finalDetails) finalDetails.textContent = `Complete · ${successCount.toLocaleString()} successful · ${failures.length.toLocaleString()} failed`;
     if (failureHost && failures.length) {
       failureHost.textContent = "Failed (first 10): " + failures.slice(0, 10).join(" | ");
     }

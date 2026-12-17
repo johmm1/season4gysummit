@@ -1443,6 +1443,20 @@ CLOUDINARY
 
 
 <script>
+/* Surface the exact reason if the gallery module fails to load or throws during startup. */
+window.addEventListener("error", event => {
+  const output = document.getElementById("mediaSelectionCount");
+  if (!output) return;
+  if (event.target instanceof HTMLScriptElement) {
+    output.textContent = "Uploader script could not load: " + (event.target.src || "unknown script");
+  } else if (event.message) {
+    output.textContent = "Uploader JavaScript error: " + event.message + (event.filename ? " (" + event.filename.split("/").pop() + ":" + event.lineno + ")" : "");
+  }
+});
+window.addEventListener("unhandledrejection", event => {
+  const output = document.getElementById("mediaSelectionCount");
+  if (output) output.textContent = "Uploader startup error: " + (event.reason?.message || String(event.reason || "unknown error"));
+});
 /* Prevent a native GET form navigation if the uploader module fails to initialize. */
 (() => {
   const form = document.getElementById("mediaUploadForm");
@@ -1484,7 +1498,7 @@ CLOUDINARY
   });
 })();
 </script>
-<script type="module" src="../assets/js/gallery.js?v=20261217-upload-navigation-guard"></script>
+<script type="module" src="../assets/js/gallery.js?v=20261217-uploader-diagnostics-1"></script>
 
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>

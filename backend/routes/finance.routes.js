@@ -64,7 +64,7 @@ router.get("/accounts", asyncHandler(async (_req, res) => {
 }));
 router.post("/accounts", asyncHandler(async (req, res) => {
   const z = require("zod").z;
-  const body = z.object({ entryType: z.enum(["INCOME", "EXPENDITURE"]), amount: z.coerce.number().int().positive().max(100000000), description: z.string().trim().min(2).max(240), category: z.string().trim().max(80).optional(), entryDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/) }).parse(req.body || {});
+  const body = z.object({ entryType: z.enum(["INCOME", "EXPENDITURE"]), amount: z.coerce.number().int().positive().max(100000000), description: z.string().trim().min(2).max(240), category: z.string().trim().max(80).optional(), entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(req.body || {});
   const entry = await FinanceEntry.create({ ...body, recordedById: req.auth.userId });
   res.status(201).json({ entry });
 }));

@@ -106,8 +106,10 @@ async function destroyAsset(publicId, resourceType = "image") {
   try {
     const params = { public_id: publicId, timestamp: Math.floor(Date.now() / 1000), invalidate: "true" };
     const body = new URLSearchParams({ ...params, api_key: c.apiKey, signature: sign(params, c.apiSecret) });
-    await axios.post(`https://api.cloudinary.com/v1_1/${c.cloudName}/${type}/destroy`, body, { timeout: 15000 });
-    return true;
+    const response = await axios.post(`https://api.cloudinary.com/v1_1/${c.cloudName}/${type}/destroy`, body, { timeout: 15000 });
+    // Cloudinary can return HTTP 200 with a non-success result; verify the
+    // payload before allowing callers to remove the matching database row.
+    return ["ok", "not found"].includes(response.data?.result);
   } catch (err) {
     console.error("[cloudinary] could not delete", publicId, err.response?.data?.error?.message || err.message);
     return false;

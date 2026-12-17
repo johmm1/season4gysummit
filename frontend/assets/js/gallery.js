@@ -125,6 +125,23 @@ function populateAlbumOptions() {
     });
     if (PRESET_ALBUMS.includes(selected)) select.value = selected;
   }
+
+  const deleteSelect = $("deleteAlbumSelect");
+  if (deleteSelect) {
+    const selected = deleteSelect.value;
+    const albumNames = [...new Set(items.map((item) => item.albumName || "General"))]
+      .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+    deleteSelect.innerHTML = '<option value="">Choose an album to delete</option>';
+    albumNames.forEach((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      deleteSelect.appendChild(option);
+    });
+    if (albumNames.includes(selected)) deleteSelect.value = selected;
+    const deleteButton = $("deleteAlbumBtn");
+    if (deleteButton) deleteButton.disabled = !deleteSelect.value;
+  }
 }
 
 function getFiltered() {
@@ -247,6 +264,11 @@ function wireFilters() {
   on("galleryAlbum", "change", render);
   on("galleryType", "change", render);
   on("galleryVisibility", "change", render);
+  on("deleteAlbumSelect", "change", () => {
+    const button = $("deleteAlbumBtn");
+    if (button) button.disabled = !$("deleteAlbumSelect")?.value;
+  });
+  on("deleteAlbumBtn", "click", deleteAlbum);
   on("refreshGallery", "click", async () => { await load(); showSuccess("Media library refreshed."); });
   on("viewStorageUsage", "click", () => scrollToSection("Media Breakdown"));
 }
@@ -812,6 +834,46 @@ async function approve(id) {
     await load();
   } catch (err) {
     showError(err.message || "Could not approve this item.");
+  }
+}
+
+async function deleteAlbum() {
+  const albumName = $("deleteAlbumSelect")?.value;
+  if (!albumName) return;
+  const albumItems = items.filter((item) => (item.albumName || "General") === albumName);
+  if (!albumItems.length) {
+    showError("This album has no registered media. Refresh the library and try again.");
+    return;
+  }
+  const counts = {
+    photos: albumItems.filter((item) => item.mediaType === "photo").length,
+    videos: albumItems.filter((item) => item.mediaType === "video").length,
+    documents: albumItems.filter((item) => item.mediaType === "document").length,
+  };
+  const summary = `${counts.photos} photo(s), ${counts.videos} video(s), and ${counts.documents} document(s)`;
+  if (!confirm(`Permanently delete the "${albumName}" album from Cloudinary and the gallery?\n\nThis will remove ${summary}. This cannot be undone. Other albums will remain untouched.`)) return;
+
+  const button = $("deleteAlbumBtn");
+  const original = button?.innerHTML;
+  if (button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Deleting album…';
+  }
+  try {
+    const result = await apiFetch(`/gallery/albums/${encodeURIComponent(albumName)}`, { method: "DELETE" });
+    await load();
+    if (result.failedCount) {
+      showError(result.message || `${result.failedCount} item(s) could not be deleted from Cloudinary and remain in the album.`);
+    } else {
+      showSuccess(result.message || `Album "${albumName}" and all its media were deleted.`);
+    }
+  } catch (err) {
+    showError(err.message || "Album deletion failed. No success was reported; refresh the library before retrying.");
+  } finally {
+    if (button) {
+      button.disabled = !$("deleteAlbumSelect")?.value;
+      button.innerHTML = original;
+    }
   }
 }
 

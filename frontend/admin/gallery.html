@@ -861,6 +861,21 @@ placeholder="Search media...">
 
 </div>
 
+<div class="form-grid" style="margin:14px 0;padding:14px;border:1px solid var(--border, #e5e7eb);border-radius:12px;align-items:end;">
+  <div class="form-group" style="margin:0;min-width:220px;">
+    <label for="deleteAlbumSelect">Delete an entire album</label>
+    <select id="deleteAlbumSelect">
+      <option value="">Choose an album to delete</option>
+    </select>
+  </div>
+  <div class="form-group" style="margin:0;">
+    <button type="button" class="btn btn-outline" id="deleteAlbumBtn" disabled style="border-color:#dc2626;color:#dc2626;">
+      <i class="fa-solid fa-trash"></i> Delete Album
+    </button>
+  </div>
+  <p style="grid-column:1/-1;margin:0;color:#9b1c1c;font-size:.85rem;">Permanently deletes every registered photo, video and document in the selected album from Cloudinary and the gallery. Other albums are not affected. Failed Cloudinary deletions remain listed so they can be retried.</p>
+</div>
+
 <!-- ==========================================
 MEDIA GRID
 ========================================== -->

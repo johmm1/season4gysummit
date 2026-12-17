@@ -427,6 +427,7 @@ function wireUploadForm() {
     // Compare image bytes with the existing gallery so renamed copies and
     // repeated folder selections are skipped before they reach Cloudinary.
     const selectedImageFiles = files.filter((file) => file.type.startsWith("image/"));
+    const supportedFileCount = files.length;
     let duplicateCount = 0;
     const contentHashes = new Map();
     if (selectedImageFiles.length) {
@@ -462,7 +463,7 @@ function wireUploadForm() {
       showSuccess(duplicateCount.toLocaleString() + " duplicate image(s) found. Nothing new to upload.");
       return;
     }
-    if (files.length !== chosen.length) {
+    if (supportedFileCount !== chosen.length) {
       showError(`${chosen.length - files.length} unsupported file(s) will be skipped.`);
     }
 

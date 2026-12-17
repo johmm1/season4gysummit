@@ -359,12 +359,35 @@ function wireUploadForm() {
   const form = $("mediaUploadForm");
   const dropZone = $("mediaDropZone");
   const fileInput = $("mediaFiles");
+  const folderInput = $("mediaFolder");
+
+  const selectedFiles = () => {
+    const all = [...(fileInput?.files || []), ...(folderInput?.files || [])];
+    const seen = new Set();
+    return all.filter((file) => {
+      const key = `${file.name}:${file.size}:${file.lastModified}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
 
   dropZone?.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
   dropZone?.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-  dropZone?.addEventListener("drop", () => dropZone.classList.remove("dragover"));
+  dropZone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    const dropped = [...(e.dataTransfer?.files || [])];
+    if (fileInput && dropped.length) {
+      const transfer = new DataTransfer();
+      dropped.forEach((file) => transfer.items.add(file));
+      fileInput.files = transfer.files;
+      renderFilePreview(selectedFiles());
+    }
+  });
 
-  fileInput?.addEventListener("change", () => renderFilePreview(fileInput.files));
+  fileInput?.addEventListener("change", () => renderFilePreview(selectedFiles()));
+  folderInput?.addEventListener("change", () => renderFilePreview(selectedFiles()));
 
   on("saveMediaDraft", "click", () => {
     const draft = {
@@ -381,66 +404,131 @@ function wireUploadForm() {
 
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const files = Array.from(fileInput?.files || []);
     const mediaType = $("mediaType")?.value;
+    const chosen = selectedFiles();
     if (!mediaType) { showError("Choose a media type first."); return; }
-    if (!files.length) { showError("Choose at least one file to upload."); return; }
+    if (!chosen.length) { showError("Choose photos or select a folder containing photos."); return; }
+
+    // A folder batch is deliberately photo-only: every image becomes its own
+    // gallery record. It can never be stored as a document/archive.
+    const files = mediaType === "photo"
+      ? chosen.filter((file) => file.type.startsWith("image/"))
+      : chosen;
+    if (!files.length) {
+      showError("No supported image files were found. Choose a folder containing JPG, PNG, WebP or other browser-recognised images.");
+      return;
+    }
+    if (mediaType === "photo" && files.length !== chosen.length) {
+      showError(`${chosen.length - files.length} non-image file(s) were skipped. Only pictures will be uploaded as Photos.`);
+    }
 
     const uploadBtn = $("uploadMedia");
-    if (uploadBtn) { uploadBtn.disabled = true; uploadBtn.dataset.original = uploadBtn.innerHTML; uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading…'; }
+    if (uploadBtn) {
+      uploadBtn.disabled = true;
+      uploadBtn.dataset.original = uploadBtn.innerHTML;
+      uploadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Uploading 0/' + files.length + '…';
+    }
 
     const album = $("albumSelect")?.value || "General";
     const titleBase = $("mediaTitle")?.value?.trim();
     const description = $("mediaDescription")?.value?.trim();
     const visibility = $("visibility")?.value || "public";
     const downloadable = ($("downloadable")?.value ?? "true") === "true";
+    const queue = $("uploadQueue");
+    if (queue) queue.innerHTML = `
+      <div class="queue-item">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <div class="queue-item-body">
+          <div class="queue-item-name">Bulk photo upload</div>
+          <div class="queue-progress-track"><div class="queue-progress-fill" id="batchUploadProgress" style="width:0%"></div></div>
+          <div class="queue-item-status" id="batchUploadStatus">Preparing ${files.length} individual images…</div>
+          <div class="queue-item-status" id="batchUploadFailures"></div>
+        </div>
+      </div>`;
 
+    let nextIndex = 0;
+    let completed = 0;
     let successCount = 0;
-    for (const file of files) {
-      const queueRow = addQueueRow(file.name);
-      try {
-        const { url, bytes, mediaType: detectedType, publicId, resourceType } = await uploadFile(
-          file,
-          PURPOSE_BY_TYPE[mediaType] || "gallery",
-          (pct) => updateQueueRow(queueRow, pct)
-        );
-        const caption = files.length > 1
-          ? [titleBase, file.name].filter(Boolean).join(" — ")
-          : (titleBase || description || file.name);
+    const failures = [];
+    const concurrency = Math.min(4, files.length);
 
-        await apiFetch("/gallery", {
-          method: "POST",
-          body: {
-            url,
-            bytes,
-            publicId,
-            resourceType,
-            caption,
-            albumName: album,
-            mediaType: mediaType === "document" ? "document" : detectedType,
-            visibility,
-            downloadable,
-          },
-        });
-        finishQueueRow(queueRow, true, "Uploaded");
-        successCount++;
-      } catch (err) {
-        finishQueueRow(queueRow, false, err.message || "Upload failed");
+    async function worker() {
+      while (true) {
+        const index = nextIndex++;
+        if (index >= files.length) return;
+        const file = files[index];
+        try {
+          const { url, bytes, mediaType: detectedType, publicId, resourceType } = await uploadFile(
+            file,
+            PURPOSE_BY_TYPE[mediaType] || "gallery"
+          );
+          const caption = files.length > 1
+            ? [titleBase, file.name].filter(Boolean).join(" — ")
+            : (titleBase || description || file.name);
+
+          await apiFetch("/gallery", {
+            method: "POST",
+            body: {
+              url, bytes, publicId, resourceType, caption,
+              albumName: album,
+              // Enforce photo classification for image batches; never "document".
+              mediaType: mediaType === "photo" ? "photo" : detectedType,
+              visibility, downloadable,
+            },
+          });
+          successCount++;
+        } catch (err) {
+          failures.push(`${file.name}: ${err.message || "Upload failed"}`);
+        } finally {
+          completed++;
+          const pct = Math.round((completed / files.length) * 100);
+          $("batchUploadProgress")?.style.setProperty("width", pct + "%");
+          const status = $("batchUploadStatus");
+          if (status) status.textContent = `Processed ${completed.toLocaleString()} of ${files.length.toLocaleString()} · ${successCount.toLocaleString()} uploaded · ${failures.length.toLocaleString()} failed`;
+          if (uploadBtn) uploadBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Uploading ${completed}/${files.length}…`;
+        }
       }
     }
 
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    const failureHost = $("batchUploadFailures");
+    if (failureHost && failures.length) {
+      failureHost.textContent = "Failed (first 10): " + failures.slice(0, 10).join(" | ");
+    }
     if (uploadBtn) { uploadBtn.disabled = false; uploadBtn.innerHTML = uploadBtn.dataset.original; }
 
     if (successCount) {
-      showSuccess(`${successCount} of ${files.length} file(s) uploaded.`);
+      showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} images/files uploaded as separate gallery items.${failures.length ? ` ${failures.length} failed; see Upload Progress.` : ""}`);
       localStorage.removeItem(draftKey);
       form.reset();
       $("mediaPreview") && ($("mediaPreview").innerHTML = "");
       await load();
     } else {
-      showError("None of the files uploaded successfully.");
+      showError("None of the files uploaded successfully. See Upload Progress for the errors.");
     }
   });
+}
+
+function renderFilePreview(fileList) {
+  const preview = $("mediaPreview");
+  if (!preview) return;
+  const files = Array.from(fileList || []);
+  const images = files.filter((file) => file.type.startsWith("image/"));
+  const shown = images.slice(0, 24);
+  preview.innerHTML = `
+    <p style="margin:12px 0;font-weight:600;">${images.length.toLocaleString()} image(s) selected${files.length !== images.length ? ` · ${files.length - images.length} non-image file(s) will be ignored in Photo mode` : ""}</p>
+    <div class="media-preview-grid">
+      ${shown.map((file) => {
+        const src = URL.createObjectURL(file);
+        return `<div class="media-preview-card">
+          <img src="${src}" alt="${escapeHtml(file.name)}" loading="lazy" />
+          <p style="margin-top:8px;font-size:.85rem;color:#555;word-break:break-word;">${escapeHtml(file.webkitRelativePath || file.name)}</p>
+          <p style="font-size:.78rem;color:#999;">${formatBytes(file.size)}</p>
+        </div>`;
+      }).join("")}
+    </div>
+    ${images.length > shown.length ? `<p style="font-size:.85rem;color:#777;">Showing first ${shown.length} previews. All ${images.length.toLocaleString()} images will be uploaded individually.</p>` : ""}
+  `;
 }
 
 function restoreDraft() {

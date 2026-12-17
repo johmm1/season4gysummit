@@ -14,11 +14,7 @@ const GALLERY_FORMS = [
   "gallerySettingsForm", "downloadPermissionsForm", "watermarkForm", "galleryVisibilityForm", "storageSettingsForm",
 ];
 
-const PRESET_ALBUMS = [
-  "Arrival Day", "Opening Ceremony", "Worship Sessions", "Bible Study",
-  "Football Tournament", "Volleyball Tournament", "Choir Festival",
-  "Talent Show", "Prize Giving", "Departure",
-];
+const PRESET_ALBUMS = ["Arrival", "Day 2", "Day 3", "Day 4", "Departure"];
 
 const PURPOSE_BY_TYPE = { photo: "gallery", video: "gallery", document: "document" };
 
@@ -117,19 +113,25 @@ function setText(id, value) {
 }
 
 function populateAlbumOptions() {
-  const known = new Set(PRESET_ALBUMS);
-  const extra = [...new Set(items.map((i) => i.albumName).filter((a) => a && !known.has(a)))].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
-  if (!extra.length) return;
-  for (const selectId of ["galleryAlbum", "albumSelect"]) {
+  // Keep the album taxonomy intentionally limited to the five summit days.
+  // Legacy album names remain visible on their existing media cards, but are
+  // not offered for new uploads or as new filter choices.
+  for (const [selectId, firstLabel] of [["galleryAlbum", "All Albums"], ["albumSelect", "Choose Album"]]) {
     const select = $(selectId);
     if (!select) continue;
-    for (const album of extra) {
-      if ([...select.options].some((o) => o.value === album)) continue;
-      const opt = document.createElement("option");
-      opt.value = album;
-      opt.textContent = album;
-      select.appendChild(opt);
-    }
+    const selected = select.value;
+    select.innerHTML = "";
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = firstLabel;
+    select.appendChild(first);
+    PRESET_ALBUMS.forEach((album) => {
+      const option = document.createElement("option");
+      option.value = album;
+      option.textContent = album;
+      select.appendChild(option);
+    });
+    if (PRESET_ALBUMS.includes(selected)) select.value = selected;
   }
 }
 

@@ -1442,7 +1442,38 @@ CLOUDINARY
 
 
 
-<script type="module" src="../assets/js/gallery.js?v=20261217-selection-count-fix"></script>
+<script>
+/* Keep the selected-file counter independent of the admin ES module. */
+(() => {
+  const updateCount = () => {
+    const individual = document.getElementById("mediaFiles");
+    const folder = document.getElementById("mediaFolder");
+    const output = document.getElementById("mediaSelectionCount");
+    if (!output) return;
+    const files = [...(individual?.files || []), ...(folder?.files || [])];
+    const unique = new Map();
+    files.forEach(file => unique.set([file.name, file.size, file.lastModified].join(":"), file));
+    const selected = [...unique.values()];
+    const images = selected.filter(file => file.type.startsWith("image/")).length;
+    const videos = selected.filter(file => file.type.startsWith("video/")).length;
+    const documents = selected.length - images - videos;
+    output.textContent = selected.length
+      ? images.toLocaleString() + " images selected · " + videos.toLocaleString() + " videos · " + documents.toLocaleString() + " documents · " + selected.length.toLocaleString() + " files total"
+      : "No files selected yet.";
+  };
+  document.addEventListener("DOMContentLoaded", () => {
+    ["mediaFiles", "mediaFolder"].forEach(id => {
+      const input = document.getElementById(id);
+      if (input) {
+        input.addEventListener("change", updateCount);
+        input.addEventListener("input", updateCount);
+      }
+    });
+    document.getElementById("mediaUploadForm")?.addEventListener("reset", () => setTimeout(updateCount, 0));
+  });
+})();
+</script>
+<script type="module" src="../assets/js/gallery.js?v=20261217-selection-count-fix2"></script>
 
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>

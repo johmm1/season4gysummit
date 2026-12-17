@@ -1443,6 +1443,17 @@ CLOUDINARY
 
 
 <script>
+/* Prevent a native GET form navigation if the uploader module fails to initialize. */
+(() => {
+  const form = document.getElementById("mediaUploadForm");
+  form?.addEventListener("submit", event => {
+    event.preventDefault();
+    if (form.dataset.uploadHandlerReady !== "true") {
+      const output = document.getElementById("mediaSelectionCount");
+      if (output) output.textContent = "Uploader did not initialize. Refresh this page and try again; no files have been uploaded.";
+    }
+  }, true);
+})();
 /* Keep the selected-file counter independent of the admin ES module. */
 (() => {
   const updateCount = () => {
@@ -1473,7 +1484,7 @@ CLOUDINARY
   });
 })();
 </script>
-<script type="module" src="../assets/js/gallery.js?v=20261217-selection-count-fix2"></script>
+<script type="module" src="../assets/js/gallery.js?v=20261217-upload-navigation-guard"></script>
 
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>

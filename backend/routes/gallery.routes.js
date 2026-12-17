@@ -221,7 +221,7 @@ router.delete(
   requireAuth,
   requireRole("SUPER_ADMIN", "ADMIN", "GALLERY_ADMIN"),
   asyncHandler(async (req, res) => {
-    const albumName = z.string().trim().min(1).max(80).parse(decodeURIComponent(req.params.albumName));
+    const albumName = z.string().trim().min(1).max(80).parse(req.params.albumName);
     const albumItems = await GalleryItem.findAll({ where: { albumName } });
     if (!albumItems.length) throw new ApiError(404, "This album is empty or no longer exists.");
 

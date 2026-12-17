@@ -706,9 +706,34 @@ function finishQueueRow(row, success, message) {
 function wireModal() {
   on("closeMediaModal", "click", closeModal);
   $("mediaModal")?.addEventListener("click", (e) => { if (e.target.id === "mediaModal") closeModal(); });
-  on("downloadMedia", "click", () => {
+  on("downloadMedia", "click", async () => {
     const item = items.find((i) => i.id === activePreviewId);
-    if (item) window.open(item.url, "_blank", "noopener");
+    if (!item || !item.url) return;
+    const button = $("downloadMedia");
+    const original = button?.innerHTML;
+    if (button) { button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing download…'; }
+    try {
+      // Download the asset in-page instead of opening a Cloudinary tab.
+      const response = await fetch(item.url, { mode: "cors", credentials: "omit" });
+      if (!response.ok) throw new Error("The image could not be downloaded.");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const extension = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg").split(";")[0];
+      const safeName = (item.caption || "gys-summit-photo").normalize("NFKD").replace(/[^a-zA-Z0-9-_]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = (safeName || "gys-summit-photo") + "." + extension;
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+      showSuccess("Download started. Check your Downloads or Files app.");
+    } catch (err) {
+      showError(err.message || "Download failed. Please try again.");
+    } finally {
+      if (button) { button.disabled = false; button.innerHTML = original; }
+    }
   });
   on("editMedia", "click", () => openEditForm());
   on("deleteMedia", "click", async () => {

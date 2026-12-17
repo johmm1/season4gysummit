@@ -459,6 +459,14 @@ function wireUploadForm() {
     const concurrency = Math.min(4, files.length);
     const maxImageRetries = 2;
 
+    // Keep a short-lived cross-tab marker while this page owns the upload.
+    // The shared admin shell uses it to open dashboard navigation in a new
+    // tab instead of unloading this page and killing the in-flight XHRs.
+    const uploadActivityKey = "gySummitMediaUploadActive";
+    const markUploadActive = () => localStorage.setItem(uploadActivityKey, String(Date.now()));
+    markUploadActive();
+    const uploadActivityHeartbeat = window.setInterval(markUploadActive, 5000);
+
     function updateBatchProgress(label = "Uploading") {
       const pct = Math.round((completed / files.length) * 100);
       $("batchUploadProgress")?.style.setProperty("width", pct + "%");
@@ -553,6 +561,8 @@ function wireUploadForm() {
       failureHost.textContent = "Still failed (first 10): " + remainingFailures.slice(0, 10).map((failure) => `${failure.file.name} (${failure.attempts} attempts): ${failure.message}`).join(" | ");
     }
     if (uploadBtn) { uploadBtn.disabled = false; uploadBtn.innerHTML = uploadBtn.dataset.original; }
+    window.clearInterval(uploadActivityHeartbeat);
+    localStorage.removeItem(uploadActivityKey);
 
     if (successCount) {
       showSuccess(`${successCount.toLocaleString()} of ${files.length.toLocaleString()} media files uploaded as separate gallery items.${remainingFailures.length ? ` ${remainingFailures.length} still failed after automatic image retries; see Upload Progress.` : ""}`);

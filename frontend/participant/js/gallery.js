@@ -134,6 +134,7 @@ function wireTabs() {
       activeType = btn.dataset.tab;
       activeAlbum = null;
       setActiveTabButton(btn);
+      document.querySelectorAll("#albumCards .album-card").forEach((card) => card.classList.remove("active"));
       render();
     });
   });

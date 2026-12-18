@@ -24,7 +24,7 @@ const ParishCompetitionResult = sequelize.define("ParishCompetitionResult", {
   parishId: { type: DataTypes.INTEGER, allowNull: false },
   category: { type: DataTypes.STRING(40), allowNull: false },
   position: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 0, max: 11 } },
-  points: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1, max: 11 } },
+  points: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 0, max: 11 } },
 }, {
   indexes: [{ unique: true, fields: ["parishId", "category"] }, { fields: ["category", "position"] }],
 });

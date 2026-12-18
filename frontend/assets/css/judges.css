@@ -29,3 +29,22 @@
 #judgeForm label{ font-weight:600; font-size:.85rem; }
 #judgeForm input{ padding:10px 12px; border:1px solid #cdbb9f; border-radius:var(--radius-md); background:var(--surface); color:var(--text-dark); font:inherit; width:100%; box-sizing:border-box; }
 #judgeForm input:focus{ outline:2px solid var(--primary); outline-offset:1px; }
+
+
+/* One-page parish-by-competition results matrix */
+.parish-results-panel .panel-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.parish-results-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.parish-results-scroll{width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-md)}
+.parish-results-table{width:100%;min-width:850px;border-collapse:separate;border-spacing:0;font-size:.9rem}
+.parish-results-table th,.parish-results-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+.parish-results-table th{position:sticky;top:0;background:var(--surface-alt);z-index:1;font-size:.8rem}
+.parish-results-table th:first-child,.parish-results-table td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:2;font-weight:700}
+.parish-results-table thead th:first-child{background:var(--surface-alt);z-index:3}
+.parish-results-table tbody tr:last-child td{border-bottom:0}
+.parish-mark-input{width:86px;max-width:100%;padding:9px 7px;border:1px solid #cdbb9f;border-radius:8px;background:var(--surface);color:var(--text-dark);font:inherit;font-weight:700;text-align:center}
+.parish-mark-input:focus{outline:2px solid var(--primary);outline-offset:1px}
+.parish-mark-input.dirty{border-color:var(--primary);background:var(--surface-alt)}
+.parish-results-total{font-weight:800;font-variant-numeric:tabular-nums}
+.parish-results-rank{font-weight:800}
+.parish-results-table .incomplete{color:var(--text-light);font-weight:500}
+@media(max-width:600px){.parish-results-toolbar{align-items:stretch}.parish-results-toolbar button{width:100%}}

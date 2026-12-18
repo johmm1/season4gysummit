@@ -160,13 +160,134 @@ function wireCard(card) {
 
 /* ------------------------------ admin view ------------------------------ */
 
+const PARISH_COMPETITIONS = ["Football", "Folk Song", "Dance", "Modelling"];
+let parishMarkRows = [];
+let originalParishMarks = {};
+
 async function startAdminView() {
   $("adminView").hidden = false;
   $("judgesTitle").textContent = "Results";
-  $("judgesSubtitle").textContent = "Review judging readiness, marks and competition results. Judge accounts are managed in Super Admin.";
-  $("lbRefresh").addEventListener("click", loadLeaderboard);
-  $("lbCategory").addEventListener("change", loadLeaderboard);
-  await Promise.all([loadLeaderboard(), loadReadiness()]);
+  $("judgesSubtitle").textContent = "Update all parish competition marks from one table.";
+  $("parishMarksRefresh").addEventListener("click", loadParishMarks);
+  $("saveParishMarks").addEventListener("click", saveParishMarks);
+  await loadParishMarks();
+}
+
+async function loadParishMarks() {
+  const table = $("parishMarksTable");
+  table.innerHTML = '<p class="judge-help">Loading parish marks…</p>';
+  try {
+    const data = await apiFetch("/judging/parish-marks");
+    parishMarkRows = data.parishes || [];
+    originalParishMarks = Object.fromEntries(parishMarkRows.map((p) => [p.id, { ...(p.marks || {}) }]));
+    renderParishMarks();
+  } catch (err) {
+    table.innerHTML = '<p class="judge-empty">Could not load parish marks: ' + escapeHtml(err.message || "Please try again.") + '</p>';
+    $("parishMarksCount").textContent = "Unable to load results.";
+    $("saveParishMarks").disabled = true;
+  }
+}
+
+function renderParishMarks() {
+  const table = $("parishMarksTable");
+  if (!parishMarkRows.length) {
+    table.innerHTML = '<p class="judge-empty">No participating parishes were returned.</p>';
+    $("parishMarksCount").textContent = "0 parishes";
+    $("saveParishMarks").disabled = true;
+    return;
+  }
+  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small> / 100</small></th>').join("");
+  const body = parishMarkRows.map((p) => {
+    const marks = p.marks || {};
+    const cells = PARISH_COMPETITIONS.map((category) => {
+      const value = marks[category] == null ? "" : marks[category];
+      return '<td><input class="parish-mark-input" type="number" inputmode="decimal" min="0" max="100" step="0.5" aria-label="' +
+        escapeHtml(p.name + " " + category + " mark") + '" data-parish="' + p.id + '" data-category="' + escapeHtml(category) +
+        '" value="' + value + '" placeholder="—"></td>';
+    }).join("");
+    const complete = PARISH_COMPETITIONS.every((c) => marks[c] !== null && marks[c] !== undefined && marks[c] !== "");
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (Number(marks[c]) || 0), 0);
+    return '<tr data-parish-row="' + p.id + '"><td>' + escapeHtml(p.name) + '</td>' + cells +
+      '<td class="parish-results-total ' + (complete ? "" : "incomplete") + '" data-total>' + (complete ? total.toFixed(1) : "Pending") +
+      '</td><td class="parish-results-rank ' + (complete ? "" : "incomplete") + '" data-rank>—</td></tr>';
+  }).join("");
+  table.innerHTML = '<table class="parish-results-table"><thead><tr><th>Parish</th>' + heads +
+    '<th>Total / 400</th><th>Overall position</th></tr></thead><tbody>' + body + '</tbody></table>';
+  table.querySelectorAll(".parish-mark-input").forEach((input) => input.addEventListener("input", onParishMarkInput));
+  updateParishTotalsAndRanks();
+  updateParishSaveState();
+  $("parishMarksCount").textContent = parishMarkRows.length + " participating parishes · edit marks and save once";
+}
+
+function onParishMarkInput(event) {
+  const input = event.currentTarget;
+  const parishId = Number(input.dataset.parish);
+  const category = input.dataset.category;
+  const row = parishMarkRows.find((p) => Number(p.id) === parishId);
+  if (!row) return;
+  row.marks = row.marks || {};
+  row.marks[category] = input.value === "" ? null : Number(input.value);
+  input.classList.toggle("dirty", String(originalParishMarks[parishId]?.[category] ?? "") !== input.value);
+  updateParishTotalsAndRanks();
+  updateParishSaveState();
+}
+
+function updateParishTotalsAndRanks() {
+  const completeRows = parishMarkRows.filter((p) => PARISH_COMPETITIONS.every((c) =>
+    p.marks?.[c] !== null && p.marks?.[c] !== undefined && p.marks?.[c] !== "" && Number.isFinite(Number(p.marks[c]))
+  )).map((p) => ({ id: p.id, total: PARISH_COMPETITIONS.reduce((sum, c) => sum + Number(p.marks[c]), 0) }))
+    .sort((a, b) => b.total - a.total);
+  const rankById = new Map();
+  let previous = null, rank = 0;
+  completeRows.forEach((p, index) => {
+    if (previous === null || p.total !== previous) rank = index + 1;
+    rankById.set(String(p.id), rank);
+    previous = p.total;
+  });
+  document.querySelectorAll("#parishMarksTable tbody tr").forEach((tr) => {
+    const id = tr.dataset.parishRow;
+    const parish = parishMarkRows.find((p) => String(p.id) === id);
+    const complete = PARISH_COMPETITIONS.every((c) => parish?.marks?.[c] !== null && parish?.marks?.[c] !== undefined && parish?.marks?.[c] !== "");
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (Number(parish?.marks?.[c]) || 0), 0);
+    const totalCell = tr.querySelector("[data-total]");
+    const rankCell = tr.querySelector("[data-rank]");
+    totalCell.textContent = complete ? total.toFixed(1) : "Pending";
+    totalCell.classList.toggle("incomplete", !complete);
+    rankCell.textContent = rankById.has(id) ? rankById.get(id) : "—";
+    rankCell.classList.toggle("incomplete", !rankById.has(id));
+  });
+}
+
+function updateParishSaveState() {
+  const dirty = parishMarkRows.some((p) => PARISH_COMPETITIONS.some((c) =>
+    String(p.marks?.[c] ?? "") !== String(originalParishMarks[p.id]?.[c] ?? "")
+  ));
+  $("saveParishMarks").disabled = !dirty;
+}
+
+async function saveParishMarks() {
+  const updates = [];
+  parishMarkRows.forEach((p) => PARISH_COMPETITIONS.forEach((category) => {
+    const current = p.marks?.[category] ?? null;
+    const original = originalParishMarks[p.id]?.[category] ?? null;
+    if (String(current ?? "") !== String(original ?? "")) updates.push({ parishId: Number(p.id), category, mark: current });
+  }));
+  if (!updates.length) return;
+  const button = $("saveParishMarks");
+  button.disabled = true;
+  button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
+  try {
+    await apiFetch("/judging/parish-marks", { method: "PUT", body: { updates } });
+    originalParishMarks = Object.fromEntries(parishMarkRows.map((p) => [p.id, { ...(p.marks || {}) }]));
+    document.querySelectorAll(".parish-mark-input").forEach((input) => input.classList.remove("dirty"));
+    showSuccess("All parish marks have been saved.");
+    updateParishSaveState();
+  } catch (err) {
+    showError(err.message || "Could not save parish marks.");
+    updateParishSaveState();
+  } finally {
+    button.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save all changes';
+  }
 }
 
 // A checklist that answers "why does my judge see nothing?" before it is asked.

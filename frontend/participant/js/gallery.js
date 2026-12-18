@@ -64,25 +64,68 @@ function setText(id, value) {
 }
 
 function buildAlbumTabs() {
-  const container = $("mediaTabs");
-  if (!container) return;
-  // Remove any previously generated album chips, keep the 3 built-in tabs.
-  container.querySelectorAll("[data-album]").forEach((el) => el.remove());
-
-  const albums = [...new Set(items.map((i) => i.albumName).filter(Boolean))];
-  for (const album of albums) {
-    const btn = document.createElement("button");
-    btn.className = "tab";
-    btn.dataset.album = album;
-    btn.innerHTML = `<i class="fas fa-folder"></i> ${escapeHtml(album)}`;
-    btn.addEventListener("click", () => {
-      activeAlbum = album;
-      activeType = "all";
-      setActiveTabButton(btn);
-      render();
-    });
-    container.appendChild(btn);
+  const tabs = $("mediaTabs");
+  const cards = $("albumCards");
+  if (tabs) tabs.querySelectorAll("[data-album]").forEach((el) => el.remove());
+  const grouped = new Map();
+  for (const item of items) {
+    const name = item.albumName || "General";
+    if (!grouped.has(name)) grouped.set(name, []);
+    grouped.get(name).push(item);
   }
+  const albums = [...grouped.entries()].sort((a, b) =>
+    a[0].localeCompare(b[0], "en", { sensitivity: "base" })
+  );
+
+  if (tabs) {
+    for (const [album] of albums) {
+      const btn = document.createElement("button");
+      btn.className = "tab";
+      btn.dataset.album = album;
+      btn.innerHTML = `<i class="fas fa-folder"></i> ${escapeHtml(album)}`;
+      btn.addEventListener("click", () => selectAlbum(album, btn));
+      tabs.appendChild(btn);
+    }
+  }
+
+  if (!cards) return;
+  if (!albums.length) {
+    cards.innerHTML = '<div class="album-loading">No uploaded folders are available yet.</div>';
+    return;
+  }
+  cards.innerHTML = albums.map(([name, files]) => {
+    const cover = files.find((file) => file.mediaType === "photo" && file.url) ||
+      files.find((file) => file.mediaType === "video" && file.url);
+    const photos = files.filter((file) => file.mediaType === "photo").length;
+    const videos = files.filter((file) => file.mediaType === "video").length;
+    const docs = files.filter((file) => file.mediaType === "document").length;
+    const coverHtml = cover
+      ? (cover.mediaType === "video"
+        ? `<div class="album-cover"><i class="fas fa-circle-play"></i></div>`
+        : `<div class="album-cover"><img src="${escapeHtml(cloudThumb(cover.url))}" alt="" loading="lazy"></div>`)
+      : '<div class="album-cover"><i class="fas fa-folder-open"></i></div>';
+    const summary = [photos ? photos + " photos" : "", videos ? videos + " videos" : "", docs ? docs + " files" : ""].filter(Boolean).join(" · ");
+    return `<button type="button" class="album-card" data-open-album="${escapeHtml(name)}" aria-label="Open ${escapeHtml(name)} folder">
+      ${coverHtml}<span class="album-card-body"><strong>${escapeHtml(name)}</strong><small>${files.length} items${summary ? " · " + escapeHtml(summary) : ""}</small></span>
+    </button>`;
+  }).join("");
+  cards.querySelectorAll("[data-open-album]").forEach((card) => {
+    card.addEventListener("click", () => {
+      selectAlbum(card.dataset.openAlbum, card);
+      $("galleryGrid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+}
+
+function selectAlbum(album, activeElement) {
+  activeAlbum = album;
+  activeType = "all";
+  document.querySelectorAll("#mediaTabs .tab, #albumCards .album-card").forEach((el) => el.classList.remove("active"));
+  if (activeElement) activeElement.classList.add("active");
+  document.querySelectorAll("#mediaTabs .tab[data-album]").forEach((el) => {
+    if (el.dataset.album === album) el.classList.add("active");
+  });
+  render();
 }
 
 function wireTabs() {

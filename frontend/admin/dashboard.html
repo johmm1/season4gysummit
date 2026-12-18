@@ -22,6 +22,15 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
 <link rel="stylesheet" href="../assets/css/dashboard-refined.css">
 <link rel="stylesheet" href="../assets/css/mobile.css">
 <link rel="stylesheet" href="../assets/css/typography.css">
+
+<style>
+.admin-competition-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.admin-competition-nav a{display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;text-decoration:none;color:inherit;background:var(--card-bg,#fff);font-weight:600;transition:transform .15s ease,border-color .15s ease}
+.admin-competition-nav a:hover{transform:translateY(-2px);border-color:var(--primary,#b66a32)}
+.admin-competition-nav i{font-size:18px;color:var(--primary,#b66a32)}
+@media(max-width:700px){.admin-competition-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-competition-nav a{padding:11px;font-size:14px}}
+</style>
+
 </head>
 
 <body>
@@ -99,6 +108,14 @@ Settings
 </a>
 
 </nav>
+
+<!-- Competition navigation -->
+<div class="admin-competition-nav" aria-label="Competition navigation">
+  <a href="sports.html?category=Football"><i class="fa-solid fa-futbol"></i><span>Football</span></a>
+  <a href="judges.html?category=Folk%20Song"><i class="fa-solid fa-music"></i><span>Folk Songs</span></a>
+  <a href="judges.html?category=Dance"><i class="fa-solid fa-person-running"></i><span>Dance</span></a>
+  <a href="judges.html?category=Modelling"><i class="fa-solid fa-star"></i><span>Modelling</span></a>
+</div>
 
 <div class="sidebar-footer">
 

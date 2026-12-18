@@ -235,7 +235,7 @@ function onParishMarkInput(event) {
 function updateParishTotalsAndRanks() {
   const completeRows = parishMarkRows.filter((p) => PARISH_COMPETITIONS.every((c) =>
     p.marks?.[c] !== null && p.marks?.[c] !== undefined && p.marks?.[c] !== "" && Number.isFinite(Number(p.marks[c]))
-  )).map((p) => ({ id: p.id, total: PARISH_COMPETITIONS.reduce((sum, c) => sum + Number(p.marks[c]), 0) }))
+  )).map((p) => ({ id: p.id, total: PARISH_COMPETITIONS.reduce((sum, c) => sum + (12 - Number(p.marks[c])), 0) }))
     .sort((a, b) => b.total - a.total);
   const rankById = new Map();
   let previous = null, rank = 0;

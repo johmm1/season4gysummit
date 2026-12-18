@@ -196,7 +196,7 @@ function renderParishMarks() {
     $("saveParishMarks").disabled = true;
     return;
   }
-  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Position (1–11)</small></th>').join("");
+  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Position (1–11) · Points /11</small></th>').join("");
   const body = parishMarkRows.map((p) => {
     const marks = p.marks || {};
     const cells = PARISH_COMPETITIONS.map((category) => {
@@ -208,7 +208,7 @@ function renderParishMarks() {
     const complete = PARISH_COMPETITIONS.every((c) => marks[c] !== null && marks[c] !== undefined && marks[c] !== "");
     const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (marks[c] == null || marks[c] === "" ? 0 : 12 - Number(marks[c])), 0);
     return '<tr data-parish-row="' + p.id + '"><td>' + escapeHtml(p.name) + '</td>' + cells +
-      '<td class="parish-results-total ' + (complete ? "" : "incomplete") + '" data-total>' + (complete ? total.toFixed(1) : "Pending") +
+      '<td class="parish-results-total ' + (complete ? "" : "incomplete") + '" data-total>' + (complete ? String(total) : "Pending") +
       '</td><td class="parish-results-rank ' + (complete ? "" : "incomplete") + '" data-rank>—</td></tr>';
   }).join("");
   table.innerHTML = '<table class="parish-results-table"><thead><tr><th>Parish</th>' + heads +
@@ -251,7 +251,7 @@ function updateParishTotalsAndRanks() {
     const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (parish?.marks?.[c] == null || parish?.marks?.[c] === "" ? 0 : 12 - Number(parish.marks[c])), 0);
     const totalCell = tr.querySelector("[data-total]");
     const rankCell = tr.querySelector("[data-rank]");
-    totalCell.textContent = complete ? total.toFixed(1) : "Pending";
+    totalCell.textContent = complete ? String(total) : "Pending";
     totalCell.classList.toggle("incomplete", !complete);
     rankCell.textContent = rankById.has(id) ? rankById.get(id) : "—";
     rankCell.classList.toggle("incomplete", !rankById.has(id));

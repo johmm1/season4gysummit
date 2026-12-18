@@ -59,8 +59,7 @@ const TYPE_CONFIG = {
     badgeLines: ["FAITH", "LEADERSHIP", "PURPOSE"],
     messageField: "participationMessage",
     defaultMessage:
-      "is recognised for participating in {summitName}, held from {dates} at {venue}, under the theme P² – Pursuit of Purpose (Genesis 39:21). " +
-      "May this experience strengthen their faith, deepen fellowship and inspire them to pursue God’s purpose with courage and commitment.",
+      "In recognition of your active participation, commitment, and enthusiasm throughout {summitName}, your presence and contribution made a meaningful difference as we came together in faith, fellowship, and the pursuit of purpose.",
   },
   SPORTS_WINNER: {
     heading: "CERTIFICATE",
@@ -186,8 +185,17 @@ async function drawCertificatePage(doc, assets, { userFullName, type, category, 
 
   doc.fillColor(MUTED).font("Helvetica").fontSize(9)
     .text("THIS CERTIFICATE IS PROUDLY PRESENTED TO", 0, 222, { width: W, align: "center", characterSpacing: 1.6 });
-  doc.fillColor(BROWN).font("Times-BoldItalic").fontSize(31)
-    .text(userFullName, W * 0.13, 242, { width: W * 0.74, align: "center" });
+  // Use the registered full name and reduce the type size for long names so
+  // every participant's name remains centred within the certificate name line.
+  const safeName = String(userFullName || "").trim();
+  let nameFontSize = 31;
+  while (nameFontSize > 18) {
+    doc.font("Times-BoldItalic").fontSize(nameFontSize);
+    if (doc.widthOfString(safeName) <= W * 0.72) break;
+    nameFontSize -= 1;
+  }
+  doc.fillColor(BROWN).font("Times-BoldItalic").fontSize(nameFontSize)
+    .text(safeName, W * 0.13, 242, { width: W * 0.74, align: "center", lineBreak: false });
   const lineY = 282;
   doc.lineWidth(1.2).strokeColor(GOLD).moveTo(W * 0.28, lineY).lineTo(W * 0.72, lineY).stroke();
 

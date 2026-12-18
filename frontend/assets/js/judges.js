@@ -162,8 +162,8 @@ function wireCard(card) {
 
 async function startAdminView() {
   $("adminView").hidden = false;
-  $("judgesTitle").textContent = "Judges";
-  $("judgesSubtitle").textContent = "Review judging readiness and results. Judge accounts are managed in Super Admin.";
+  $("judgesTitle").textContent = "Results";
+  $("judgesSubtitle").textContent = "Review judging readiness, marks and competition results. Judge accounts are managed in Super Admin.";
   $("lbRefresh").addEventListener("click", loadLeaderboard);
   $("lbCategory").addEventListener("change", loadLeaderboard);
   await Promise.all([loadLeaderboard(), loadReadiness()]);

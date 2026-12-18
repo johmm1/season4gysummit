@@ -196,7 +196,7 @@ function renderParishMarks() {
     $("saveParishMarks").disabled = true;
     return;
   }
-  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Position (1–11) · Points /11</small></th>').join("");
+  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Points /11 · Enter position 1–11</small></th>').join("");
   const body = parishMarkRows.map((p) => {
     const marks = p.marks || {};
     const cells = PARISH_COMPETITIONS.map((category) => {

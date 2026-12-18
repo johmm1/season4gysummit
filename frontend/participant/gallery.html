@@ -36,6 +36,16 @@
 
 <link rel="stylesheet" href="../assets/css/typography.css">
   <link rel="stylesheet" href="../assets/css/participants/compact.css">
+<style>
+.album-section{margin:24px 0 30px}.album-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
+.album-card{border:1px solid #e8e2dc;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 8px 22px #1c29300d;text-align:left;cursor:pointer;transition:transform .2s,box-shadow .2s;padding:0;color:inherit}
+.album-card:hover,.album-card:focus-visible{transform:translateY(-4px);box-shadow:0 14px 28px #1c29301c;outline:2px solid #f47700;outline-offset:2px}
+.album-cover{height:120px;background:linear-gradient(135deg,#123f52,#f47700);display:grid;place-items:center;overflow:hidden;color:#fff;font-size:2rem}
+.album-cover img{width:100%;height:100%;object-fit:cover}.album-card-body{padding:13px 14px}.album-card-body strong{display:block;font-size:.98rem;color:#183b49}.album-card-body small{display:block;color:#6b7280;margin-top:5px}
+.album-card.active{border:2px solid #f47700}.album-loading{padding:22px;color:#687782}
+@media(max-width:520px){.album-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.album-cover{height:95px}.album-card-body{padding:10px}}
+</style>
+
 </head>
 
 <body>
@@ -244,6 +254,11 @@ Videos
 <!-- =========================================
 GALLERY GRID
 ========================================= -->
+
+<section class="album-section" aria-labelledby="albumHeading">
+  <div class="section-title"><div><h3 id="albumHeading">Browse Folders</h3><p>Open an album to view its photos and videos.</p></div></div>
+  <div class="album-cards" id="albumCards" aria-live="polite"><div class="album-loading"><i class="fas fa-spinner fa-spin"></i> Loading albums…</div></div>
+</section>
 
 <section class="section-title">
 <div>

@@ -14,6 +14,7 @@ if (user) {
 
 const COMPETITIONS = ["Football", "Folk Song", "Dance", "Modelling"];
 const displayName = (category) => category === "Folk Song" ? "Folk Songs" : category;
+const ordinal = (n) => n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th";
 
 async function load() {
   const status = $("tabulationStatus");
@@ -34,23 +35,27 @@ async function load() {
     }
     const parishes = data.parishes || [];
     const heading = categories.map((category) =>
-      "<th>" + escapeHtml(displayName(category)) + "<br><small>Points /11</small></th>"
+      '<th>' + escapeHtml(displayName(category)) + '<br><small>Position · Points /11</small></th>'
     ).join("");
     const body = parishes.map((parish) => {
       const cells = categories.map((category) => {
-        const score = parish.scores?.[category];
-        return "<td>" + (score === null || score === undefined ? '<span class="muted">Pending</span>' : "<strong>" + Number(score) + "</strong>") + "</td>";
+        const position = parish.positions?.[category];
+        const points = parish.scores?.[category];
+        const value = position === null || position === undefined ? "—" :
+          (Number(position) === 0 ? "0 (No participation)" : String(position) + ordinal(Number(position)));
+        const pointsText = points === null || points === undefined ? "Pending" : String(Number(points));
+        return '<td><strong>' + escapeHtml(value) + '</strong><br><small>' + escapeHtml(pointsText) + ' pts</small></td>';
       }).join("");
-      return "<tr><td>" + escapeHtml(parish.name) + "</td>" + cells +
-        '<td><strong>' + (parish.total === null ? "Pending" : Number(parish.total) + " / 44") + "</strong></td>" +
-        "<td>" + (parish.rank === null ? "—" : " " + parish.rank) + "</td></tr>";
+      return '<tr><td>' + escapeHtml(parish.name) + '</td>' + cells +
+        '<td class="parish-results-total">' + (parish.total === null ? "Pending" : Number(parish.total) + " / 44") + '</td>' +
+        '<td class="parish-results-rank">' + (parish.rank === null ? "—" : String(parish.rank)) + '</td></tr>';
     }).join("");
     $("tabulationSummary").innerHTML =
-      '<div class="table-responsive"><table class="standings-table"><thead><tr><th>Parish</th>' + heading +
-      "<th>Total /44</th><th>Overall position</th></tr></thead><tbody>" +
+      '<div class="table-responsive"><table class="parish-results-table"><thead><tr><th>Parish</th>' + heading +
+      '<th>Total / 44 points</th><th>Overall position</th></tr></thead><tbody>' +
       (body || '<tr><td colspan="7">No participating parishes are available.</td></tr>') +
-      "</tbody></table></div>" +
-      '<p class="judge-help">Each competition is scored out of 11. The four competition scores add up to a maximum of 44 points. A parish receives 0 for a competition only when the admin records non-participation. Totals and overall positions appear once all four competition scores are saved.</p>';
+      '</tbody></table></div>' +
+      '<p class="judge-help">This is the same parish-by-competition matrix used by the organisers. Competition cells show the recorded finishing position and points awarded. A non-participating parish is shown as 0. Total points are out of 44.</p>';
     $("tabulationTable").innerHTML = "";
     status.textContent = (data.completeCount || 0) + " of " + (data.totalParishes || parishes.length) +
       " parishes have complete results · Last refreshed: " + new Date().toLocaleString("en-KE");

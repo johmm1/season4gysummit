@@ -297,7 +297,7 @@ const parishMarksSchema = z.object({
   updates: z.array(z.object({
     parishId: z.number().int().positive(),
     category: z.enum(PARISH_MARK_CATEGORIES),
-    mark: z.number().min(0).max(100).nullable(),
+    mark: z.number().int().min(1).max(11).nullable(),
   })).min(1).max(100),
 });
 

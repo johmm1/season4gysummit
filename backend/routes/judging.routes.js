@@ -368,51 +368,57 @@ router.put(
 router.get("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(_req,res)=>{const custom=await configuredCriteria(),criteria={};for(const category of judging.JUDGED_CATEGORIES)criteria[category]=judging.criteriaFor(category,custom);res.json({criteria,max:judging.MAX_PER_CRITERION});}));
 router.put("/config",requireAuth,requireRole("SUPER_ADMIN"),asyncHandler(async(req,res)=>{const schema=z.object({criteria:z.record(z.array(z.object({key:z.string().min(1).max(40),label:z.string().min(2).max(120),weight:z.number().positive().max(100)})).min(1))});const body=schema.parse(req.body);for(const category of judging.JUDGED_CATEGORIES){const rows=body.criteria[category];if(!rows?.length||Math.abs(rows.reduce((sum,x)=>sum+x.weight,0)-100)>0.0001)throw new ApiError(400,`${category} criteria must add up to exactly 100%.`);if(new Set(rows.map(x=>x.key)).size!==rows.length)throw new ApiError(400,`${category} criteria keys must be unique.`);}await SystemSetting.upsert({key:"judgingCriteria",value:body.criteria});await logAction(req.auth.userId,"JUDGING_CRITERIA_UPDATED","sports",null,{categories:judging.JUDGED_CATEGORIES});res.json({saved:true});}));
 
-/* Participant-facing, read-only tabulation. Never expose judge identities,
-   individual marks or private comments on the public portal. */
+/* Participant-facing, read-only parish results.
+   Reads the exact rows saved by the admin matrix; never calculates a second
+   set of competition scores from judge averages. */
 router.get(
   "/tabulation",
   requireAuth,
   asyncHandler(async (_req, res) => {
-    const categories = {};
-    for (const category of judging.JUDGED_CATEGORIES) {
-      const events = await SportsEvent.findAll({
-        where: { category },
-        include: [{ model: JudgeScore, as: "judgeScores", required: false }],
-        order: [["startsAt", "ASC"]],
-      });
-      const categoryCriteria = await criteriaFor(category);
-      const rows = events.filter((e) => e.teamHome && !/TBD/i.test(e.teamHome)).map((e) => ({
-        id: e.id, team: e.teamHome, round: e.round, group: e.group,
-        judges: judging.judgeCount(e), average: judging.eventAverage(e),
-        criteria: categoryCriteria.map((criterion) => {
-          const marks = (e.judgeScores || []).map((score) => Number(score.scores?.[criterion.key])).filter(Number.isFinite);
-          return { label: criterion.label, average: marks.length ? Math.round((marks.reduce((a,b)=>a+b,0)/marks.length)*100)/100 : null };
-        }),
-      }));
-      const rank = (list) => {
-        const sorted = list.filter((r) => r.average !== null).sort((a,b) => b.average-a.average);
-        let last=null, lastRank=0;
-        return sorted.map((r,i)=>{const tied=last!==null&&r.average===last;if(!tied)lastRank=i+1;last=r.average;return {...r,rank:lastRank};});
-      };
-      const ranked = rank(rows);
-      const finalRows = rank(rows.filter((r)=>r.round==="FINAL"));
-      const finalPending = rows.filter((r)=>r.round==="FINAL"&&r.average===null);
-      const winnerScore = finalRows.length ? finalRows[0].average : null;
-      const leaders = finalRows.filter((r)=>r.average===winnerScore);
-      categories[category] = {
-        ranked: ranked.map((r)=>({...r, positionPoints:r.rank===1?11:null})),
-        unmarked: rows.filter((r)=>r.average===null).map((r)=>({team:r.team,round:r.round,group:r.group})),
-        final: {
-          ranked: finalRows.map((r)=>({...r,positionPoints:r.rank===1?11:null})),
-          waiting: finalPending.map((r)=>r.team),
-          winner: leaders.length===1 ? leaders[0] : null,
-          tie: leaders.length>1,
-          complete: finalRows.length>0 && finalPending.length===0 && finalRows.every((r)=>r.judges>0),
-        },
+    const [parishes, results] = await Promise.all([
+      Parish.findAll({
+        where: { id: { [Op.in]: PARISH_MARK_IDS } },
+        attributes: ["id", "name"],
+        order: [["name", "ASC"]],
+      }),
+      ParishCompetitionResult.findAll({
+        where: { parishId: { [Op.in]: PARISH_MARK_IDS } },
+        attributes: ["parishId", "category", "position", "points"],
+        raw: true,
+      }),
+    ]);
+    const byParish = new Map();
+    for (const row of results) {
+      if (!byParish.has(row.parishId)) byParish.set(row.parishId, {});
+      byParish.get(row.parishId)[row.category] = {
+        position: Number(row.position),
+        points: Number(row.points),
       };
     }
-    res.json({categories});
+    const categories = PARISH_MARK_CATEGORIES;
+    const rows = parishes.map((parish) => {
+      const marks = byParish.get(parish.id) || {};
+      const scores = {};
+      for (const category of categories) scores[category] = marks[category]?.points ?? null;
+      const complete = categories.every((category) => scores[category] !== null);
+      const total = complete ? categories.reduce((sum, category) => sum + scores[category], 0) : null;
+      return { id: parish.id, name: parish.name, scores, total };
+    });
+    const ranked = rows.filter((row) => row.total !== null).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    let previousTotal = null;
+    let currentRank = 0;
+    ranked.forEach((row, index) => {
+      if (previousTotal === null || row.total !== previousTotal) currentRank = index + 1;
+      row.rank = currentRank;
+      previousTotal = row.total;
+    });
+    const rankById = new Map(ranked.map((row) => [row.id, row.rank]));
+    res.json({
+      categories,
+      parishes: rows.map((row) => ({ ...row, rank: rankById.get(row.id) ?? null })),
+      completeCount: ranked.length,
+      totalParishes: rows.length,
+    });
   })
 );
 

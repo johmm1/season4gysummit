@@ -16,7 +16,7 @@ const { Router } = require("express");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const { Op } = require("sequelize");
-const { SportsEvent, JudgeScore, User, SystemSetting } = require("../models");
+const { SportsEvent, JudgeScore, User, SystemSetting, Parish } = require("../models");
 const judging = require("../services/judgingService");
 const planner = require("../services/fixturePlanner");
 const { requireAuth, requireRole } = require("../middleware/auth");
@@ -287,6 +287,65 @@ router.get(
       leaders: leaders.map((r) => r.team),
     };
     res.json({ category, ranked, unmarked, final });
+  })
+);
+
+// One central editable marks matrix for the 11 participating parishes.
+const PARISH_MARK_CATEGORIES = ["Football", "Folk Song", "Dance", "Modelling"];
+const PARISH_MARK_IDS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 14, 15];
+const parishMarksSchema = z.object({
+  updates: z.array(z.object({
+    parishId: z.number().int().positive(),
+    category: z.enum(PARISH_MARK_CATEGORIES),
+    mark: z.number().min(0).max(100).nullable(),
+  })).min(1).max(100),
+});
+
+router.get(
+  "/parish-marks",
+  requireAuth,
+  requireRole(...ADMINS),
+  asyncHandler(async (_req, res) => {
+    const parishes = await Parish.findAll({
+      where: { id: { [Op.in]: PARISH_MARK_IDS } },
+      attributes: ["id", "name"],
+      order: [["name", "ASC"]],
+    });
+    const stored = await SystemSetting.findByPk("parishCompetitionMarks");
+    const marks = stored?.value || {};
+    res.json({
+      categories: PARISH_MARK_CATEGORIES,
+      parishes: parishes.map((parish) => ({
+        id: parish.id,
+        name: parish.name,
+        marks: marks[String(parish.id)] || {},
+      })),
+    });
+  })
+);
+
+router.put(
+  "/parish-marks",
+  requireAuth,
+  requireRole(...ADMINS),
+  asyncHandler(async (req, res) => {
+    const body = parishMarksSchema.parse(req.body);
+    const allowedIds = new Set(PARISH_MARK_IDS);
+    if (body.updates.some((item) => !allowedIds.has(item.parishId))) {
+      throw new ApiError(400, "One or more parish IDs are not in the official 11-parish competition list.");
+    }
+    const setting = await SystemSetting.findByPk("parishCompetitionMarks");
+    const marks = setting?.value ? { ...setting.value } : {};
+    for (const item of body.updates) {
+      const parishKey = String(item.parishId);
+      marks[parishKey] = { ...(marks[parishKey] || {}), [item.category]: item.mark };
+    }
+    await SystemSetting.upsert({ key: "parishCompetitionMarks", value: marks });
+    await logAction(req.auth.userId, "PARISH_COMPETITION_MARKS_UPDATED", "judging", null, {
+      updates: body.updates.length,
+      categories: [...new Set(body.updates.map((item) => item.category))],
+    });
+    res.json({ saved: true, updated: body.updates.length });
   })
 );
 

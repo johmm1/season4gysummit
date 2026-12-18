@@ -196,17 +196,17 @@ function renderParishMarks() {
     $("saveParishMarks").disabled = true;
     return;
   }
-  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Points /11 · Enter position 1–11</small></th>').join("");
+  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Points /11 · Enter 0 if not participating; otherwise position 1–11</small></th>').join("");
   const body = parishMarkRows.map((p) => {
     const marks = p.marks || {};
     const cells = PARISH_COMPETITIONS.map((category) => {
       const value = marks[category] == null ? "" : marks[category];
-      return '<td><input class="parish-mark-input" type="number" inputmode="decimal" min="1" max="11" step="1" aria-label="' +
+      return '<td><input class="parish-mark-input" type="number" inputmode="decimal" min="0" max="11" step="1" aria-label="' +
         escapeHtml(p.name + " " + category + " mark") + '" data-parish="' + p.id + '" data-category="' + escapeHtml(category) +
         '" value="' + value + '" placeholder="—"></td>';
     }).join("");
     const complete = PARISH_COMPETITIONS.every((c) => marks[c] !== null && marks[c] !== undefined && marks[c] !== "");
-    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (marks[c] == null || marks[c] === "" ? 0 : 12 - Number(marks[c])), 0);
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (marks[c] == null || marks[c] === "" ? 0 : Number(marks[c]) === 0 ? 0 : 12 - Number(marks[c])), 0);
     return '<tr data-parish-row="' + p.id + '"><td>' + escapeHtml(p.name) + '</td>' + cells +
       '<td class="parish-results-total ' + (complete ? "" : "incomplete") + '" data-total>' + (complete ? String(total) : "Pending") +
       '</td><td class="parish-results-rank ' + (complete ? "" : "incomplete") + '" data-rank>—</td></tr>';
@@ -235,7 +235,7 @@ function onParishMarkInput(event) {
 function updateParishTotalsAndRanks() {
   const completeRows = parishMarkRows.filter((p) => PARISH_COMPETITIONS.every((c) =>
     p.marks?.[c] !== null && p.marks?.[c] !== undefined && p.marks?.[c] !== "" && Number.isFinite(Number(p.marks[c]))
-  )).map((p) => ({ id: p.id, total: PARISH_COMPETITIONS.reduce((sum, c) => sum + (12 - Number(p.marks[c])), 0) }))
+  )).map((p) => ({ id: p.id, total: PARISH_COMPETITIONS.reduce((sum, c) => sum + ((Number(p.marks[c]) === 0 ? 0 : 12 - Number(p.marks[c]))), 0) }))
     .sort((a, b) => b.total - a.total);
   const rankById = new Map();
   let previous = null, rank = 0;
@@ -248,7 +248,7 @@ function updateParishTotalsAndRanks() {
     const id = tr.dataset.parishRow;
     const parish = parishMarkRows.find((p) => String(p.id) === id);
     const complete = PARISH_COMPETITIONS.every((c) => parish?.marks?.[c] !== null && parish?.marks?.[c] !== undefined && parish?.marks?.[c] !== "");
-    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (parish?.marks?.[c] == null || parish?.marks?.[c] === "" ? 0 : 12 - Number(parish.marks[c])), 0);
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (parish?.marks?.[c] == null || parish?.marks?.[c] === "" ? 0 : Number(parish.marks[c]) === 0 ? 0 : 12 - Number(parish.marks[c])), 0);
     const totalCell = tr.querySelector("[data-total]");
     const rankCell = tr.querySelector("[data-rank]");
     totalCell.textContent = complete ? String(total) : "Pending";
@@ -270,7 +270,7 @@ async function saveParishMarks() {
     input.value !== "" && (!input.checkValidity() || !Number.isFinite(Number(input.value)))
   );
   if (invalid) {
-    showError("Enter a finishing position from 1 to 11 for each competition (1 = 1st, 11 = 11th).");
+    showError("Enter 0 if the parish did not participate, or a finishing position from 1 to 11 (1 = 1st, 11 = 11th).");
     invalid.focus();
     return;
   }

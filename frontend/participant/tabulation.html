@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="../assets/js/theme-init.js"></script>
+
+
+<title>Tabulation | Y-Summit Season 4 2026</title>
+
+<link rel="icon" href="../assets/images/logo.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+<link rel="stylesheet" href="../assets/css/variables.css">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/animations.css">
+<link rel="stylesheet" href="../assets/css/responsive.css">
+
+<link rel="stylesheet" href="../assets/css/participants/layout.css">
+<link rel="stylesheet" href="../assets/css/themes.css">
+<link rel="stylesheet" href="../assets/css/participants/components.css">
+<link rel="stylesheet" href="../assets/css/participants/sports.css">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/dashboard-refined.css">
+<link rel="stylesheet" href="../assets/css/mobile.css">
+<link rel="stylesheet" href="../assets/css/typography.css">
+  <link rel="stylesheet" href="../assets/css/participants/compact.css">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+<!-- ==========================
+SIDEBAR
+========================== -->
+
+<aside class="sidebar">
+
+<div class="sidebar-header">
+
+<img src="../assets/images/logo.png" alt="Y-Summit">
+
+<h2>Y-Summit</h2>
+
+<p>Participant Portal</p>
+
+</div>
+
+<nav class="sidebar-nav">
+
+<a href="dashboard.html">
+<i class="fa-solid fa-house"></i>
+Dashboard
+</a>
+
+<a href="profile.html">
+<i class="fa-solid fa-user"></i>
+Profile
+</a>
+
+<a href="admission-pass.html">
+<i class="fa-solid fa-id-card"></i>
+Admission Pass
+</a>
+
+<a href="programme.html">
+<i class="fa-solid fa-calendar-days"></i>
+Programme
+</a>
+
+<a href="announcements.html">
+<i class="fa-solid fa-bullhorn"></i>
+Announcements
+</a>
+
+<a href="sports.html">
+<i class="fa-solid fa-futbol"></i>
+Sports Centre
+</a>
+
+<a href="tabulation.html" class="active" aria-current="page">
+<i class="fa-solid fa-ranking-star"></i>
+Tabulation
+</a>
+
+<a href="gallery.html">
+<i class="fa-solid fa-images"></i>
+Gallery
+</a>
+
+<a href="settings.html">
+<i class="fa-solid fa-gear"></i>
+Settings
+</a>
+
+</nav>
+
+<div class="sidebar-footer">
+
+<button class="logout-btn" id="logoutBtn">
+
+<i class="fa-solid fa-right-from-bracket"></i>
+
+Logout
+
+</button>
+
+</div>
+
+</aside>
+
+<!-- ==========================
+MAIN CONTENT
+========================== -->
+
+<main class="dashboard-content">
+<header class="topbar">
+<button class="mobile-menu" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+<div><h1>Tabulation</h1><p>Live competition results and rankings from the official judging system.</p></div>
+<div class="participant-profile"><img id="participantPhoto" src="../assets/images/avatar-placeholder.png" alt="Participant"><div><h4 id="participantName">Loading...</h4><p id="participantParish">Loading...</p></div></div>
+</header>
+<section class="sports-hero"><div class="hero-content"><h2>Y-Summit Results & Tabulation</h2><p>Follow published judging scores, rankings and the overall Grand Final result. Results update from the admin Results page.</p></div><div class="hero-icon"><i class="fa-solid fa-trophy"></i></div></section>
+<section class="card"><div class="card-header"><h3><i class="fa-solid fa-ranking-star"></i> Competition</h3><button class="btn btn-outline btn-sm" id="refreshTabulation"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
+<div id="tabulationStatus" role="status">Loading latest results…</div><div id="tabulationSummary"></div><div id="tabulationTable" class="table-responsive"></div>
+<p class="judge-help">Scores shown are the average of submitted judges’ marks. Results remain provisional until all Grand Final performances have been marked.</p>
+</section>
+<footer class="dashboard-footer"><p>© 2026 PCEA Githunguri Presbytery Youth Fellowship</p><p>Y-Summit • Holiness and the Fear of God</p></footer>
+</main>
+
+</div>
+
+
+<script type="module" src="js/sports.js?v=20261215-match-cards"></script>
+<script type="module" src="../assets/js/pdf-downloads.js"></script>
+
+<script src="../assets/js/app-shell.js?v=20261209-no-super-admin"></script>
+<script type="module" src="js/tabulation.js"></script>
+</body>
+
+</html>

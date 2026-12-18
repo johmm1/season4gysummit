@@ -16,7 +16,7 @@ const { Router } = require("express");
 const bcrypt = require("bcryptjs");
 const { z } = require("zod");
 const { Op } = require("sequelize");
-const { SportsEvent, JudgeScore, User, SystemSetting, Parish } = require("../models");
+const { SportsEvent, JudgeScore, User, SystemSetting, Parish, ParishCompetitionResult } = require("../models");
 const judging = require("../services/judgingService");
 const planner = require("../services/fixturePlanner");
 const { requireAuth, requireRole } = require("../middleware/auth");
@@ -311,14 +311,22 @@ router.get(
       attributes: ["id", "name"],
       order: [["name", "ASC"]],
     });
-    const stored = await SystemSetting.findByPk("parishCompetitionMarks");
-    const marks = stored?.value || {};
+    const results = await ParishCompetitionResult.findAll({
+      where: { parishId: { [Op.in]: PARISH_MARK_IDS } },
+      attributes: ["parishId", "category", "position", "points"],
+      raw: true,
+    });
+    const byParish = {};
+    for (const result of results) {
+      byParish[result.parishId] ||= {};
+      byParish[result.parishId][result.category] = result.position;
+    }
     res.json({
       categories: PARISH_MARK_CATEGORIES,
       parishes: parishes.map((parish) => ({
         id: parish.id,
         name: parish.name,
-        marks: marks[String(parish.id)] || {},
+        marks: byParish[parish.id] || {},
       })),
     });
   })
@@ -334,14 +342,22 @@ router.put(
     if (body.updates.some((item) => !allowedIds.has(item.parishId))) {
       throw new ApiError(400, "One or more parish IDs are not in the official 11-parish competition list.");
     }
-    const setting = await SystemSetting.findByPk("parishCompetitionMarks");
-    const marks = setting?.value ? { ...setting.value } : {};
-    for (const item of body.updates) {
-      const parishKey = String(item.parishId);
-      marks[parishKey] = { ...(marks[parishKey] || {}), [item.category]: item.mark };
-    }
-    await SystemSetting.upsert({ key: "parishCompetitionMarks", value: marks });
-    await logAction(req.auth.userId, "PARISH_COMPETITION_MARKS_UPDATED", "judging", null, {
+    await ParishCompetitionResult.sequelize.transaction(async (transaction) => {
+      for (const item of body.updates) {
+        const where = { parishId: item.parishId, category: item.category };
+        if (item.mark === null) {
+          await ParishCompetitionResult.destroy({ where, transaction });
+          continue;
+        }
+        const position = item.mark;
+        await ParishCompetitionResult.upsert({
+          ...where,
+          position,
+          points: 12 - position,
+        }, { transaction });
+      }
+    });
+    await logAction(req.auth.userId, "PARISH_COMPETITION_RESULTS_UPDATED", "judging", null, {
       updates: body.updates.length,
       categories: [...new Set(body.updates.map((item) => item.category))],
     });

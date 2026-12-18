@@ -218,33 +218,31 @@ MAIN CONTENT
 </div>
 </section>
 
-<!-- ============ ADMIN VIEW: judges, results ============ -->
+<!-- ============ ADMIN VIEW: parish marks matrix ============ -->
 <section id="adminView" hidden>
-
-<div class="dashboard-panel">
-<div class="panel-header"><h2><i class="fa-solid fa-list-check"></i> Is judging ready?</h2></div>
-<div id="readiness"><p class="judge-help">Checking…</p></div>
-<div id="performanceList" style="overflow-x:auto"></div>
-</div>
-
-<div class="dashboard-panel">
-<div class="panel-header"><h2><i class="fa-solid fa-ranking-star"></i> Results</h2></div>
-<div class="judge-filters">
-<select id="lbCategory" aria-label="Competition">
-
-<option value="Folk Song">Folk Song</option>
-</select>
-<button class="btn btn-outline btn-sm" type="button" id="lbRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
-</div>
-<div id="leaderboard"></div>
-<div id="resultDetail"></div>
-</div>
+  <div class="dashboard-panel parish-results-panel">
+    <div class="panel-header">
+      <div>
+        <h2><i class="fa-solid fa-table"></i> Parish Competition Marks</h2>
+        <p class="judge-help">Enter or update each parish's mark in the relevant competition column. Marks are out of 100.</p>
+      </div>
+      <button class="btn btn-outline btn-sm" type="button" id="parishMarksRefresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
+    </div>
+    <div class="parish-results-toolbar">
+      <span id="parishMarksCount" class="judge-help">Loading parish results…</span>
+      <button class="btn btn-primary" type="button" id="saveParishMarks" disabled><i class="fa-solid fa-floppy-disk"></i> Save all changes</button>
+    </div>
+    <div id="parishMarksTable" class="parish-results-scroll">
+      <p class="judge-help">Loading parishes…</p>
+    </div>
+    <p class="judge-help">Overall totals and positions are calculated when all four competition marks have been entered. Blank cells are treated as not yet marked.</p>
+  </div>
 </section>
 
 <p id="judgesStatus" class="judge-help" role="status"></p>
 </main>
 </div>
-<script type="module" src="../assets/js/judges.js?v=20261214-folk-song-only"></script>
+<script type="module" src="../assets/js/judges.js?v=20261218-parish-matrix"></script>
 <script src="../assets/js/admin-nav.js"></script>
 <script src="../assets/js/app-shell.js"></script>
 </body>

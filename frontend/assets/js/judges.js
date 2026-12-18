@@ -196,23 +196,23 @@ function renderParishMarks() {
     $("saveParishMarks").disabled = true;
     return;
   }
-  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small> / 100</small></th>').join("");
+  const heads = PARISH_COMPETITIONS.map((c) => '<th>' + escapeHtml(c === "Folk Song" ? "Folk Songs" : c) + '<br><small>Position (1–11)</small></th>').join("");
   const body = parishMarkRows.map((p) => {
     const marks = p.marks || {};
     const cells = PARISH_COMPETITIONS.map((category) => {
       const value = marks[category] == null ? "" : marks[category];
-      return '<td><input class="parish-mark-input" type="number" inputmode="decimal" min="0" max="100" step="0.5" aria-label="' +
+      return '<td><input class="parish-mark-input" type="number" inputmode="decimal" min="1" max="11" step="1" aria-label="' +
         escapeHtml(p.name + " " + category + " mark") + '" data-parish="' + p.id + '" data-category="' + escapeHtml(category) +
         '" value="' + value + '" placeholder="—"></td>';
     }).join("");
     const complete = PARISH_COMPETITIONS.every((c) => marks[c] !== null && marks[c] !== undefined && marks[c] !== "");
-    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (Number(marks[c]) || 0), 0);
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (marks[c] == null || marks[c] === "" ? 0 : 12 - Number(marks[c])), 0);
     return '<tr data-parish-row="' + p.id + '"><td>' + escapeHtml(p.name) + '</td>' + cells +
       '<td class="parish-results-total ' + (complete ? "" : "incomplete") + '" data-total>' + (complete ? total.toFixed(1) : "Pending") +
       '</td><td class="parish-results-rank ' + (complete ? "" : "incomplete") + '" data-rank>—</td></tr>';
   }).join("");
   table.innerHTML = '<table class="parish-results-table"><thead><tr><th>Parish</th>' + heads +
-    '<th>Total / 400</th><th>Overall position</th></tr></thead><tbody>' + body + '</tbody></table>';
+    '<th>Total / 44 points</th><th>Overall position</th></tr></thead><tbody>' + body + '</tbody></table>';
   table.querySelectorAll(".parish-mark-input").forEach((input) => input.addEventListener("input", onParishMarkInput));
   updateParishTotalsAndRanks();
   updateParishSaveState();
@@ -248,7 +248,7 @@ function updateParishTotalsAndRanks() {
     const id = tr.dataset.parishRow;
     const parish = parishMarkRows.find((p) => String(p.id) === id);
     const complete = PARISH_COMPETITIONS.every((c) => parish?.marks?.[c] !== null && parish?.marks?.[c] !== undefined && parish?.marks?.[c] !== "");
-    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (Number(parish?.marks?.[c]) || 0), 0);
+    const total = PARISH_COMPETITIONS.reduce((sum, c) => sum + (parish?.marks?.[c] == null || parish?.marks?.[c] === "" ? 0 : 12 - Number(parish.marks[c])), 0);
     const totalCell = tr.querySelector("[data-total]");
     const rankCell = tr.querySelector("[data-rank]");
     totalCell.textContent = complete ? total.toFixed(1) : "Pending";
@@ -270,7 +270,7 @@ async function saveParishMarks() {
     input.value !== "" && (!input.checkValidity() || !Number.isFinite(Number(input.value)))
   );
   if (invalid) {
-    showError("Marks must be between 0 and 100, using whole or half marks.");
+    showError("Enter a finishing position from 1 to 11 for each competition (1 = 1st, 11 = 11th).");
     invalid.focus();
     return;
   }

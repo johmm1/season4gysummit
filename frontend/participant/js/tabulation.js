@@ -21,8 +21,18 @@ async function load() {
   $("tabulationSummary").innerHTML = "";
   try {
     const data = await apiFetch("/judging/tabulation");
-    const parishes = data.parishes || [];
     const categories = data.categories || COMPETITIONS;
+    if (!data.published) {
+      const remaining = Number(data.remainingEntries ?? 0);
+      $("tabulationSummary").innerHTML =
+        '<div class="judge-help"><strong>Official results are not published yet.</strong><p>The complete results will appear here after the organisers save every parish entry for all four competitions.</p><p><strong>' +
+        Number(data.savedEntries || 0) + ' / ' + Number(data.expectedEntries || 44) +
+        '</strong> entries saved · <strong>' + remaining + '</strong> entries remaining.</p><p>Each parish must have a position from 1–11 or 0 for non-participation in Football, Folk Songs, Dance and Modelling.</p></div>';
+      $("tabulationTable").innerHTML = "";
+      status.textContent = "Waiting for all 44 parish competition entries.";
+      return;
+    }
+    const parishes = data.parishes || [];
     const heading = categories.map((category) =>
       "<th>" + escapeHtml(displayName(category)) + "<br><small>Points /11</small></th>"
     ).join("");

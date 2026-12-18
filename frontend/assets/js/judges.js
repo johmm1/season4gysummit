@@ -266,6 +266,14 @@ function updateParishSaveState() {
 }
 
 async function saveParishMarks() {
+  const invalid = [...document.querySelectorAll("#parishMarksTable .parish-mark-input")].find((input) =>
+    input.value !== "" && (!input.checkValidity() || !Number.isFinite(Number(input.value)))
+  );
+  if (invalid) {
+    showError("Marks must be between 0 and 100, using whole or half marks.");
+    invalid.focus();
+    return;
+  }
   const updates = [];
   parishMarkRows.forEach((p) => PARISH_COMPETITIONS.forEach((category) => {
     const current = p.marks?.[category] ?? null;

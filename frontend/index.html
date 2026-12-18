@@ -179,6 +179,22 @@ footer li{margin:7px 0;font-size:.9rem}
 .summit-download-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;min-height:46px;padding:11px 18px;border:0;border-radius:12px;background:#a85b22;color:#fff;font:700 .92rem inherit;text-decoration:none;cursor:pointer;width:100%;touch-action:manipulation}.summit-download-btn:disabled{opacity:.65;cursor:wait}.summit-media-info{padding-bottom:16px}
 @media(max-width:520px){#summitGalleryFeed{grid-template-columns:1fr}}
 </style>
+<style>
+.summit-album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin:24px 0 28px}
+.summit-album-card{border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 8px 24px #12374712;text-align:left;padding:0;cursor:pointer;transition:transform .2s,box-shadow .2s;color:#123747}
+.summit-album-card:hover,.summit-album-card:focus-visible{transform:translateY(-4px);box-shadow:0 14px 30px #12374722;outline:2px solid #f47700;outline-offset:2px}
+.summit-album-card.active{border:2px solid #f47700}
+.summit-album-cover{height:116px;background:linear-gradient(135deg,#123f52,#f47700);display:grid;place-items:center;color:#fff;font-size:2rem;overflow:hidden}
+.summit-album-cover img{width:100%;height:100%;object-fit:cover}
+.summit-album-info{padding:12px 14px}.summit-album-info strong{display:block}.summit-album-info small{display:block;color:#64748b;margin-top:5px}
+#summitGalleryFeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.summit-media-card{min-width:0;background:#fff;border:1px solid #eadfd5;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px #1237470d}
+.summit-media-card>img,.summit-media-card>video{display:block;width:100%;height:210px;object-fit:cover;background:#102f3b}
+.summit-media-info{padding:13px 15px;display:grid;gap:7px}.summit-media-info small{color:#64748b}
+.summit-download-btn{justify-self:start;border:0;border-radius:999px;background:#fff0df;color:#9d430d;padding:8px 13px;font-weight:800;cursor:pointer}
+@media(max-width:520px){.summit-album-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summit-album-cover{height:92px}#summitGalleryFeed{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summit-media-card>img,.summit-media-card>video{height:140px}.summit-media-info{padding:10px}}
+</style>
+
 </head>
 <body>
 <header>
@@ -263,6 +279,7 @@ footer li{margin:7px 0;font-size:.9rem}
 </section>
 <section id="gallery" class="facilitators">
  <div class="wrap"><div class="section-heading"><span class="eyebrow">Moments that bring us together</span><h2>Summit Gallery</h2><p>Memories, worship and fellowship from the Y-Summit community.</p></div>
+  <div id="summitAlbumCards" class="summit-album-grid" aria-label="Uploaded gallery folders"></div>
   <div id="summitGalleryFeed" aria-live="polite"></div>
   <p id="summitGalleryStatus">Loading approved summit photos and videos…</p>
   <div class="activity-grid" style="margin-top:24px">
@@ -306,18 +323,15 @@ footer li{margin:7px 0;font-size:.9rem}
 (async function loadPublicSummitGallery(){
  const feed=document.getElementById('summitGalleryFeed');
  const status=document.getElementById('summitGalleryStatus');
- if(!feed||!status)return;
+ const albumGrid=document.getElementById('summitAlbumCards');
+ if(!feed||!status||!albumGrid)return;
  const escapeHtml=(value)=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
- try{
-  const response=await fetch('https://gy-summit-2026-api.onrender.com/api/gallery/public',{cache:'no-store'});
-  if(!response.ok)throw new Error(response.status===403?'The public gallery is currently restricted.':'Gallery feed unavailable.');
-  const data=await response.json();
-  const items=Array.isArray(data.items)?data.items:[];
-  const visible=items.filter(item=>item&&item.url&&item.visibility==='public'&&item.isApproved===true&&['photo','video'].includes(item.mediaType)).slice(0,12);
-  if(!visible.length){status.textContent='New summit memories will appear here as they are published.';return;}
-  feed.innerHTML=visible.map(item=>{
-   let url;
-   try{url=new URL(item.url)}catch{return '';}
+ let visible=[];
+ let activeAlbum='';
+ function renderMedia(){
+  const shown=(activeAlbum?visible.filter(item=>(item.albumName||'General')===activeAlbum):visible.slice(0,12));
+  feed.innerHTML=shown.map(item=>{
+   let url;try{url=new URL(item.url)}catch{return '';}
    if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com')return '';
    const caption=escapeHtml(item.caption||'Summit memory');
    const album=escapeHtml(item.albumName||'General');
@@ -330,27 +344,52 @@ footer li{margin:7px 0;font-size:.9rem}
     : '';
    return '<article class="summit-media-card">'+media+'<div class="summit-media-info"><strong>'+caption+'</strong><small>'+album+(date?' · '+escapeHtml(date):'')+'</small>'+download+'</div></article>';
   }).join('');
-  if(!feed.children.length){status.textContent='No published gallery media is available yet.';return;}
-  feed.querySelectorAll('[data-download-url]').forEach(button=>button.addEventListener('click',async()=>{
-   const original=button.textContent;
-   button.disabled=true;button.textContent='Preparing download…';
+  if(!feed.children.length){status.textContent=activeAlbum?'No published media in this folder yet.':'No published gallery media is available yet.';return;}
+  status.textContent=activeAlbum?'Showing '+shown.length+' published item(s) in '+activeAlbum+'.':'Showing the latest 12 approved public summit memories. Choose a folder to see its contents.';
+ }
+ function renderAlbums(){
+  const groups=new Map();
+  visible.forEach(item=>{const name=item.albumName||'General';if(!groups.has(name))groups.set(name,[]);groups.get(name).push(item);});
+  const albums=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+  albumGrid.innerHTML=albums.map(([name,items])=>{
+   const cover=items.find(item=>item.mediaType==='photo')||items[0];
+   let coverHtml='<i class="fa-solid fa-folder-open"></i>';
+   if(cover?.mediaType==='photo'){try{const u=new URL(cover.url);if(u.protocol==='https:'&&u.hostname==='res.cloudinary.com')coverHtml='<img loading="lazy" src="'+escapeHtml(u.href)+'" alt="">';}catch{}}
+   const photos=items.filter(i=>i.mediaType==='photo').length;
+   const videos=items.filter(i=>i.mediaType==='video').length;
+   return '<button type="button" class="summit-album-card" data-album="'+escapeHtml(name)+'"><span class="summit-album-cover">'+coverHtml+'</span><span class="summit-album-info"><strong>📁 '+escapeHtml(name)+'</strong><small>'+items.length+' items · '+photos+' photos · '+videos+' videos</small></span></button>';
+  }).join('');
+  albumGrid.querySelectorAll('[data-album]').forEach(button=>button.addEventListener('click',()=>{
+   activeAlbum=activeAlbum===button.dataset.album?'':button.dataset.album;
+   albumGrid.querySelectorAll('.summit-album-card').forEach(card=>card.classList.toggle('active',card.dataset.album===activeAlbum));
+   renderMedia();
+   feed.scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+ }
+ try{
+  const response=await fetch('https://gy-summit-2026-api.onrender.com/api/gallery/public',{cache:'no-store'});
+  if(!response.ok)throw new Error('Gallery feed unavailable.');
+  const data=await response.json();
+  visible=(Array.isArray(data.items)?data.items:[]).filter(item=>item&&item.url&&item.visibility==='public'&&item.isApproved===true&&['photo','video'].includes(item.mediaType));
+  if(!visible.length){status.textContent='New summit memories will appear here as they are published.';albumGrid.innerHTML='';return;}
+  renderAlbums();
+  renderMedia();
+  feed.addEventListener('click',async event=>{
+   const button=event.target.closest('[data-download-url]');
+   if(!button)return;
+   const original=button.textContent;button.disabled=true;button.textContent='Preparing download…';
    try{
     const response=await fetch(button.dataset.downloadUrl,{mode:'cors',credentials:'omit'});
     if(!response.ok)throw new Error('The photo could not be downloaded.');
-    const blob=await response.blob();
-    const objectUrl=URL.createObjectURL(blob);
+    const blob=await response.blob();const objectUrl=URL.createObjectURL(blob);
     const extension=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg').split(';')[0];
     const safeName=(button.dataset.downloadName||'gys-summit-photo').normalize('NFKD').replace(/[^a-zA-Z0-9-_]+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'gys-summit-photo';
     const link=document.createElement('a');link.href=objectUrl;link.download=safeName+'.'+extension;link.style.display='none';
-    document.body.appendChild(link);link.click();link.remove();
-    window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
     button.textContent='✓ Download started';
-   }catch(error){
-    button.textContent=original;
-    alert(error.message||'Download failed. Please try again.');
-   }finally{button.disabled=false;}
-  }));
-  status.textContent='Showing the latest approved public summit memories.';
+   }catch(error){button.textContent=original;alert(error.message||'Download failed. Please try again.');}
+   finally{button.disabled=false;}
+  });
  }catch(error){
   status.textContent='The gallery is temporarily unavailable. Please check again shortly.';
   console.warn('[summit-gallery]',error);

@@ -396,6 +396,23 @@ router.get(
       };
     }
     const categories = PARISH_MARK_CATEGORIES;
+    // Publish to participants only after every official parish has an explicit
+    // saved entry in all four competitions (including 0 for non-participation).
+    const expectedEntries = parishes.length * categories.length;
+    const savedEntries = results.filter((row) => categories.includes(row.category)).length;
+    const published = parishes.length === PARISH_MARK_IDS.length && savedEntries === expectedEntries;
+    if (!published) {
+      return res.json({
+        published: false,
+        categories,
+        completeCount: 0,
+        totalParishes: parishes.length,
+        savedEntries,
+        expectedEntries,
+        remainingEntries: Math.max(0, expectedEntries - savedEntries),
+        parishes: [],
+      });
+    }
     const rows = parishes.map((parish) => {
       const marks = byParish.get(parish.id) || {};
       const scores = {};
@@ -414,10 +431,13 @@ router.get(
     });
     const rankById = new Map(ranked.map((row) => [row.id, row.rank]));
     res.json({
+      published: true,
       categories,
       parishes: rows.map((row) => ({ ...row, rank: rankById.get(row.id) ?? null })),
       completeCount: ranked.length,
       totalParishes: rows.length,
+      savedEntries,
+      expectedEntries,
     });
   })
 );

@@ -1,6 +1,7 @@
-// Participant-facing read-only tabulation.
+// Participant-facing read-only parish tabulation. Uses the same saved results as admin.
 import { requireSession, wireLogoutButton } from "../../assets/js/auth.js";
 import { apiFetch, escapeHtml, $ } from "../../assets/js/utils.js";
+
 const user = await requireSession();
 if (user) {
   wireLogoutButton();
@@ -10,24 +11,40 @@ if (user) {
   $("refreshTabulation").addEventListener("click", load);
   await load();
 }
-function labelRound(round){return round==="FINAL"?"Grand Final":round==="GROUP"?"Heat":round||"—";}
-async function load(){
-  $("tabulationStatus").textContent="Loading latest results…";
-  try{
-    const {categories}=await apiFetch("/judging/tabulation");
-    const blocks=[];
-    for(const [category,data] of Object.entries(categories||{})){
-      const final=data.final||{};
-      const winner=final.winner?'<p><strong>Grand Final winner:</strong> '+escapeHtml(final.winner.team)+' — '+Number(final.winner.average).toFixed(2)+'/100</p>':final.tie?'<p><strong>Grand Final:</strong> Tie between '+final.ranked.map(r=>escapeHtml(r.team)).join(", ")+'</p>': '<p>Grand Final result pending.</p>';
-      const rows=(data.ranked||[]).map(r=>{
-      const breakdown=(r.criteria||[]).map(c=>'<li>'+escapeHtml(c.label)+': <strong>'+(c.average===null?'Pending':Number(c.average).toFixed(2)+'/10')+'</strong></li>').join('');
-      return '<tr><td>'+r.rank+'</td><td>'+escapeHtml(r.team)+'</td><td>'+escapeHtml(labelRound(r.round))+(r.group?' · '+escapeHtml(r.group):'')+'</td><td>'+(r.average===null?'Pending':Number(r.average).toFixed(2)+'/100')+'</td><td>'+(r.positionPoints===11?'11':'—')+'</td><td>'+(r.judges||0)+'</td></tr><tr><td colspan="6"><details><summary>View judging criteria breakdown</summary><ul>'+(breakdown||'<li>No marks submitted yet.</li>')+'</ul></details></td></tr>';
+
+const COMPETITIONS = ["Football", "Folk Song", "Dance", "Modelling"];
+const displayName = (category) => category === "Folk Song" ? "Folk Songs" : category;
+
+async function load() {
+  const status = $("tabulationStatus");
+  status.textContent = "Loading the latest official parish results…";
+  $("tabulationSummary").innerHTML = "";
+  try {
+    const data = await apiFetch("/judging/tabulation");
+    const parishes = data.parishes || [];
+    const categories = data.categories || COMPETITIONS;
+    const heading = categories.map((category) =>
+      "<th>" + escapeHtml(displayName(category)) + "<br><small>Points /11</small></th>"
+    ).join("");
+    const body = parishes.map((parish) => {
+      const cells = categories.map((category) => {
+        const score = parish.scores?.[category];
+        return "<td>" + (score === null || score === undefined ? '<span class="muted">Pending</span>' : "<strong>" + Number(score) + "</strong>") + "</td>";
+      }).join("");
+      return "<tr><td>" + escapeHtml(parish.name) + "</td>" + cells +
+        '<td><strong>' + (parish.total === null ? "Pending" : Number(parish.total) + " / 44") + "</strong></td>" +
+        "<td>" + (parish.rank === null ? "—" : " " + parish.rank) + "</td></tr>";
     }).join("");
-      const waiting=(data.unmarked||[]).length?'<p>Awaiting marks: '+data.unmarked.map(x=>escapeHtml(x.team)).join(", ")+'</p>':'';
-      blocks.push('<section class="card"><div class="card-header"><h3>'+escapeHtml(category)+'</h3></div>'+winner+'<div class="table-responsive"><table class="standings-table"><thead><tr><th>Position</th><th>Parish / Team</th><th>Round</th><th>Average score</th><th>Position points</th><th>Judges marked</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="6">No results published yet.</td></tr>')+'</tbody></table></div>'+waiting+'<p><small>'+(final.complete?'Grand Final marking complete.':'Grand Final result is provisional until marking is complete.')+'</small></p></section>');
-    }
-    $("tabulationSummary").innerHTML=blocks.join("")||"<p>No tabulation available yet.</p>";
-    $("tabulationTable").innerHTML="";
-    $("tabulationStatus").textContent="Last refreshed: "+new Date().toLocaleString("en-KE");
-  }catch(err){$("tabulationStatus").textContent=err.message||"Could not load tabulation.";}
+    $("tabulationSummary").innerHTML =
+      '<div class="table-responsive"><table class="standings-table"><thead><tr><th>Parish</th>' + heading +
+      "<th>Total /44</th><th>Overall position</th></tr></thead><tbody>" +
+      (body || '<tr><td colspan="7">No participating parishes are available.</td></tr>') +
+      "</tbody></table></div>" +
+      '<p class="judge-help">Each competition is scored out of 11. The four competition scores add up to a maximum of 44 points. A parish receives 0 for a competition only when the admin records non-participation. Totals and overall positions appear once all four competition scores are saved.</p>';
+    $("tabulationTable").innerHTML = "";
+    status.textContent = (data.completeCount || 0) + " of " + (data.totalParishes || parishes.length) +
+      " parishes have complete results · Last refreshed: " + new Date().toLocaleString("en-KE");
+  } catch (err) {
+    status.textContent = err.message || "Could not load the official tabulation.";
+  }
 }

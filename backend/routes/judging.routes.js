@@ -309,6 +309,10 @@ router.get(
       const rows = events.filter((e) => e.teamHome && !/TBD/i.test(e.teamHome)).map((e) => ({
         id: e.id, team: e.teamHome, round: e.round, group: e.group,
         judges: judging.judgeCount(e), average: judging.eventAverage(e),
+        criteria: (await criteriaFor(category)).map((criterion) => {
+          const marks = (e.judgeScores || []).map((score) => Number(score.scores?.[criterion.key])).filter(Number.isFinite);
+          return { label: criterion.label, average: marks.length ? Math.round((marks.reduce((a,b)=>a+b,0)/marks.length)*100)/100 : null };
+        }),
       }));
       const rank = (list) => {
         const sorted = list.filter((r) => r.average !== null).sort((a,b) => b.average-a.average);

@@ -416,10 +416,14 @@ router.get(
     const rows = parishes.map((parish) => {
       const marks = byParish.get(parish.id) || {};
       const scores = {};
-      for (const category of categories) scores[category] = marks[category]?.points ?? null;
+      const positions = {};
+      for (const category of categories) {
+        scores[category] = marks[category]?.points ?? null;
+        positions[category] = marks[category]?.position ?? null;
+      }
       const complete = categories.every((category) => scores[category] !== null);
       const total = complete ? categories.reduce((sum, category) => sum + scores[category], 0) : null;
-      return { id: parish.id, name: parish.name, scores, total };
+      return { id: parish.id, name: parish.name, positions, scores, total };
     });
     const ranked = rows.filter((row) => row.total !== null).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     let previousTotal = null;

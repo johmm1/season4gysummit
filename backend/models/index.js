@@ -19,6 +19,16 @@ const Parish = sequelize.define("Parish", {
   name: { type: DataTypes.STRING(120), allowNull: false },
 });
 
+const ParishCompetitionResult = sequelize.define("ParishCompetitionResult", {
+  id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+  parishId: { type: DataTypes.INTEGER, allowNull: false },
+  category: { type: DataTypes.STRING(40), allowNull: false },
+  position: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1, max: 11 } },
+  points: { type: DataTypes.INTEGER, allowNull: false, validate: { min: 1, max: 11 } },
+}, {
+  indexes: [{ unique: true, fields: ["parishId", "category"] }, { fields: ["category", "position"] }],
+});
+
 const Church = sequelize.define("Church", {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
   name: { type: DataTypes.STRING(120), allowNull: false },
@@ -339,6 +349,8 @@ Presbytery.hasMany(Parish, { foreignKey: "presbyteryId" });
 Parish.belongsTo(Presbytery, { foreignKey: "presbyteryId" });
 
 Parish.hasMany(Church, { foreignKey: "parishId" });
+Parish.hasMany(ParishCompetitionResult, { foreignKey: "parishId", as: "competitionResults", onDelete: "CASCADE" });
+ParishCompetitionResult.belongsTo(Parish, { foreignKey: "parishId", as: "parish" });
 Church.belongsTo(Parish, { foreignKey: "parishId" });
 
 User.belongsTo(Presbytery, { foreignKey: "presbyteryId" });
@@ -414,6 +426,7 @@ module.exports = {
   ADMIN_ROLES,
   Presbytery,
   Parish,
+  ParishCompetitionResult,
   Church,
   User,
   GroupBankReference,

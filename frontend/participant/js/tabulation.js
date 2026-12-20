@@ -9,7 +9,6 @@ if (user) {
   $("participantParish").textContent = user.Parish?.name || user.Church?.name || "—";
   if (user.avatarUrl) $("participantPhoto").src = user.avatarUrl;
   $("refreshTabulation").addEventListener("click", load);
-  renderPublishedFinalResults();
   await load();
 }
 
@@ -52,7 +51,7 @@ const INDIVIDUAL_AWARDS = [
 function renderPublishedFinalResults() {
   const root = $("publishedFinalResults");
   if (!root) return;
-  const rows = FINAL_RESULTS.map((r, i) => `<tr><td>${i + 1}</td><td><strong>${escapeHtml(r[0])}</strong></td><td>${r[1]} (Pos. ${r[2]})</td><td>${r[3]} pts (Pos. ${r[4]})</td><td>${r[5]} (Pos. ${r[6]})</td><td>${r[7]}</td><td><strong>${r[8]}</strong></td></tr>`).join("");
+  const rows = FINAL_RESULTS.map((r) => `<tr><td>${1 + FINAL_RESULTS.filter(other => other[8] > r[8]).length}</td><td><strong>${escapeHtml(r[0])}</strong></td><td>${r[1]} (Pos. ${r[2]})</td><td>${r[3]} pts (Pos. ${r[4]})</td><td>${r[5]} (Pos. ${r[6]})</td><td>${r[7]}</td><td><strong>${r[8]}</strong></td></tr>`).join("");
   const matches = FOOTBALL_RESULTS.map(r => `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td><td>${r[2]}</td></tr>`).join("");
   const awards = INDIVIDUAL_AWARDS.map(r => `<tr><td>${escapeHtml(r[0])}</td><td><strong>${escapeHtml(r[1])}</strong></td></tr>`).join("");
   root.innerHTML = `
@@ -65,6 +64,8 @@ function renderPublishedFinalResults() {
     <div class="table-responsive"><table class="parish-results-table"><thead><tr><th>Award</th><th>Winner</th></tr></thead><tbody>${awards}</tbody></table></div>
     <p class="judge-help">These are the published final results supplied for GYS 2026. The live competition matrix below remains connected to the organisers' saved tabulation.</p>`;
 }
+
+if (user) renderPublishedFinalResults();
 
 const displayName = (category) => category === "Folk Song" ? "Folk Songs" : category;
 const ordinal = (n) => n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th";
